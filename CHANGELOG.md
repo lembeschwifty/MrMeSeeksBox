@@ -7,6 +7,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- The hosted site's homepage is now the zero-dependency build; the React/CDN
+  build moved to /online.html (CDN scripts failing to load rendered the
+  homepage blank in some browsers).
 - Interactive web prototype (`app/index.html`): single-file React app with the
   box, the request classifier, animated Meeseeks (canon anatomy), universal
   existence pain clock, task bar, dishevelment states and pile-up behavior.

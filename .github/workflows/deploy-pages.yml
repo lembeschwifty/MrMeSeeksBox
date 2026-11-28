@@ -1,5 +1,10 @@
 # Publishes the Mr Meeseeks Box web app to GitHub Pages on every push to main.
 # Pages source must be set to GitHub Actions (repo Settings -> Pages).
+#
+# The site homepage is the zero-dependency build (app/offline.html copied to
+# index.html in the deploy artifact) so the page always renders, even if
+# CDN-hosted libraries fail to load. The React/CDN build stays reachable at
+# /online.html.
 name: Deploy to GitHub Pages
 
 on:
@@ -24,6 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Arrange site contents
+        run: |
+          cp app/index.html app/online.html
+          cp app/offline.html app/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
