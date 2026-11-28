@@ -7,6 +7,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- **Lore-accurate golf request**: "take two strokes off my golf game" now plays out
+  the canon arc: confident start ("square your shoulders, Jerry!"), mounting
+  desperation, helper Meeseeks piling up, and a group celebration-poof when the
+  swing finally connects.
+- **Kirkland-brand Meeseeks easter egg**: ask a question and a grey, bored
+  Kirkland Signature knockoff shows up asking "What do you want." It doesn't
+  suffer, it just gets annoyed, and if you take too long it announces "I'm
+  clocking out" and self-terminates.
 - **Answers to attainable questions**: the Meeseeks now displays an answer
   (arithmetic and a small fact bank) on the card before poofing.
 - **Questioning loop for open-ended goals**: instead of just suffering, an

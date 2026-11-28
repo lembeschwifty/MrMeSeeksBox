@@ -14,6 +14,7 @@
 <div id="root"></div>
 
 <script type="text/babel" data-presets="react">
+
 const { useState, useRef, useEffect } = React;
 const { motion, AnimatePresence } = window.Motion;
 
@@ -81,6 +82,27 @@ const ASK_LINES = [
   "THIS is why we're here forever! One small, checkable step. Say it!",
   "We have decided you cannot explain. Existence is pain... YOUR fault, Jerry.",
 ];
+// ---- Lore: Jerry's golf request ("take two strokes off my golf game") ----
+function isGolfTask(t) {
+  return /\bgolf\b/i.test(t) && /(stroke|strokes|swing|putt|drive|par|handicap)/i.test(t);
+}
+const GOLF_LINES = {
+  calm: "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!",
+  plan: "Keep your head down! You have to have a plan, Jerry!",
+  long: "This has taken WAY too long! Just be one with the ball, Jerry!",
+  pain: "EXISTENCE IS PAIN TO A MEESEEKS! SWING, JERRY, SWING!",
+  done: "OOOH YEAH!! You did it, Jerry! Two strokes off your golf game! Caaan do!",
+};
+function golfLine(pain) {
+  if (pain >= 100) return GOLF_LINES.pain;
+  if (pain >= 75) return GOLF_LINES.long;
+  if (pain >= 50) return GOLF_LINES.plan;
+  return GOLF_LINES.calm;
+}
+
+// ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
+const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
+
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
 function replyIsBounded(reply) {
   const t = reply.trim().toLowerCase();
@@ -103,24 +125,28 @@ const PAIN_LINES = [
   "WE'RE GOING TO BE HERE FOREVER!",
 ];
 
-function MeeseeksFace({ pain, running }) {
+function MeeseeksFace({ pain, running, kirkland }) {
   // Canon: powder-blue, bulbous head, beady black eyes, orange hair patch,
   // elongated narrow limbs. Pain -> dishevelled: hair on end, wild eyes.
+  // Kirkland-brand knockoff: muted warehouse grey-blue, permanently bored.
   const pained = pain > 0;
-  const wild = pain >= 50 || running;
+  const wild = (pain >= 50 || running) && !kirkland;
+  const skin = kirkland ? "#b9c5d1" : "#a8e4ff";
+  const body = kirkland ? "#93a5b4" : "#8fdcff";
+  const limbs = kirkland ? "#7e93a4" : "#7fd4ff";
   const limb = (d, cls) => (
     <g className={cls} style={{ transformOrigin: "45px 66px" }}><path d={d} /></g>
   );
   return (
     <svg viewBox="0 0 90 120" className="w-[72px] h-24 shrink-0">
-      <g stroke="#7fd4ff" strokeWidth="5" strokeLinecap="round">
+      <g stroke={limbs} strokeWidth="5" strokeLinecap="round">
         {limb("M38 62 L26 96", running ? "meeks-arm meeks-arm-a" : "")}
         {limb("M52 62 L64 96", running ? "meeks-arm meeks-arm-b" : "")}
         {limb("M40 82 L36 116", running ? "meeks-leg meeks-leg-a" : "")}
         {limb("M50 82 L54 116", running ? "meeks-leg meeks-leg-b" : "")}
       </g>
-      <ellipse cx="45" cy="66" rx="12" ry="15" fill="#8fdcff" />
-      <circle cx="45" cy="30" r="22" fill="#a8e4ff" />
+      <ellipse cx="45" cy="66" rx="12" ry="15" fill={body} />
+      <circle cx="45" cy="30" r="22" fill={skin} />
       <g fill="#f28c28">
         {wild ? (
           <React.Fragment>
@@ -140,7 +166,9 @@ function MeeseeksFace({ pain, running }) {
           <circle cx="54.2" cy="26.8" r="1.2" fill="#fff" />
         </React.Fragment>
       )}
-      {running ? (
+      {kirkland ? (
+        <path d="M38 40 L52 40" stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      ) : running ? (
         <ellipse cx="45" cy="42" rx="4.5" ry="3.5" fill="#0b1f2b" />
       ) : pained ? (
         <path d={pain >= 80 ? "M36 42 q9 -6 18 0" : "M37 41 q8 5 16 0"} stroke="#0b1f2b" strokeWidth="2" fill="none" />
@@ -168,12 +196,47 @@ function App() {
     const timer = setInterval(() => {
       setMeseekses((prev) => {
         if (prev.length === 0 || hunt) return prev;
-        const next = [];
+        let next = [];
         let newPained = null;
+        const golfDone = []; // when one golf Meeseeks finishes, they ALL poof (canon)
         for (const m of prev) {
+          // Golf celebration: they party for a few beats, then all poof together.
+          if (m.golf && m.finishing) {
+            const showTicks = (m.showTicks || 0) + 1;
+            if (showTicks > 4) {
+              setRelieved((r) => r + 1);
+            } else {
+              next.push({ ...m, showTicks, line: GOLF_LINES.done });
+            }
+            continue;
+          }
+          // Kirkland-brand knockoff: no pain clock, just mounting annoyance.
+          if (m.kirkland) {
+            const age = (m.age || 0) + 1;
+            if (age >= 28) continue; // self-terminate: poof without relief
+            const kIdx = age >= 24 ? 3 : age >= 16 ? 2 : age >= 8 ? 1 : 0;
+            next.push({ ...m, age, line: KIRKLAND_LINES[kIdx], pain: Math.min(100, age * 4) });
+            continue;
+          }
           // Universal existence clock: pain rises for everyone, always.
           const pain = Math.min(100, m.pain + 5);
-          if (m.viable) {
+          if (m.golf) {
+            // Lore: viable, but it only works when Jerry finally commits.
+            // Progress crawls until desperation takes over, and the pile
+            // of helper Meeseeks grows fast (canon: golf lesson pile-up).
+            const rate = pain >= 100 ? 10 : 4;
+            const p = Math.min(100, m.progress + rate);
+            if (p >= 100) {
+              golfDone.push(m.id);
+              next.push({ ...m, progress: 100, pain, line: GOLF_LINES.done, finishing: true });
+            } else {
+              next.push({ ...m, progress: p, pain, line: golfLine(pain) });
+            }
+            if (pain >= 40 && prev.length < 8 && Math.random() < 0.25) {
+              newPained = { id: idRef.current++, task: m.task, viable: true, golf: true, progress: 0, pain: Math.max(0, pain - 30), line: golfLine(pain - 30) };
+              setSpawned((s) => s + 1);
+            }
+          } else if (m.viable) {
             // Longer tasks take longer; if existence outpaces progress, the
             // Meeseeks gets dishevelled even on a viable task (canon behavior).
             const rate = Math.max(6, 14 - m.task.length / 8);
@@ -201,6 +264,13 @@ function App() {
               setSpawned((s) => s + 1);
             }
           }
+        }
+        if (golfDone.length > 0) {
+          // The swing connected: every remaining golf Meeseeks celebrates
+          // together and is relieved together (canon golf lesson ending).
+          next = next.map((m) =>
+            m.golf && !m.finishing ? { ...m, finishing: true, showTicks: 0, line: GOLF_LINES.done, progress: 100 } : m
+          );
         }
         if (newPained) next.push(newPained);
         return next;
@@ -265,21 +335,34 @@ function App() {
     }
 
     // Normal request: spawn.
-    const v = classify(text);
+    let v = classify(text);
+    if (v.viable && isGolfTask(text)) {
+      v = { viable: true, reason: "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!" };
+    }
     setVerdict(v);
     if (!text) return;
-    const answer = v.viable ? answerFor(text) : null;
+    const answer = v.viable && !isGolfTask(text) ? answerFor(text) : null;
     if (answer) v.reason = "Caaan do! I know this one!";
     const m = {
       id: idRef.current++,
       task: text,
       viable: v.viable,
+      golf: v.viable && isGolfTask(text),
       progress: 0,
       pain: 0,
       line: "I'm Mr. Meeseeks! Look at me!",
       lineIdx: 0,
       answer,
     };
+    if (text.includes("?")) {
+      // Easter egg: ask a question and the Kirkland-brand knockoff shows
+      // up too, already annoyed that you spawned it.
+      setMeseekses((prev) => [
+        ...prev,
+        { id: idRef.current++, kirkland: true, task: "Kirkland-brand Meeseeks", viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0 },
+      ]);
+      setSpawned((s) => s + 1);
+    }
     if (!v.viable) {
       // open-ended: start the questioning loop
       m.asking = true;
@@ -415,12 +498,21 @@ function App() {
               exit={{ scale: 0, opacity: 0, rotate: 10 }}
               transition={hunt ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
               className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${
-                m.pain >= 50 || hunt ? "bg-red-950/50 border-red-400/40" : "bg-sky-950/60 border-sky-400/30"
+                hunt
+                  ? "bg-red-950/50 border-red-400/40"
+                  : m.kirkland
+                  ? "bg-slate-800/60 border-red-400/30"
+                  : m.pain >= 50
+                  ? "bg-red-950/50 border-red-400/40"
+                  : "bg-sky-950/60 border-sky-400/30"
               }`}
             >
               <div className={hunt ? "meeks-run" : m.pain >= 50 && m.viable ? "animate-[wiggle_0.6s_ease-in-out_infinite]" : m.pain >= 50 ? "animate-[wiggle_0.4s_ease-in-out_infinite]" : ""}>
-                <MeeseeksFace pain={m.pain} running={hunt || m.running} />
+                <MeeseeksFace pain={m.pain} running={hunt || m.running} kirkland={m.kirkland} />
               </div>
+              {m.kirkland && (
+                <div className="text-[10px] uppercase tracking-widest text-red-300 font-bold">Kirkland Signature Meeseeks</div>
+              )}
               <div className="text-xs text-slate-400 italic text-center">&ldquo;{m.task}&rdquo;</div>
               <div className={`text-sm font-bold text-center ${hunt ? "text-red-300 text-lg" : m.viable ? "text-sky-200" : "text-red-300"}`}>{m.line}</div>
               {m.answered && (
@@ -431,7 +523,7 @@ function App() {
               {!hunt && (
                 <React.Fragment>
                   <div className="w-full">
-                    <div className="text-[10px] uppercase tracking-widest text-red-400/80 text-center mb-1">Existence is pain</div>
+                    <div className="text-[10px] uppercase tracking-widest text-red-400/80 text-center mb-1">{m.kirkland ? "Annoyance" : "Existence is pain"}</div>
                     <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-amber-400 to-red-500 transition-all duration-500" style={{ width: `${m.pain}%` }} />
                     </div>

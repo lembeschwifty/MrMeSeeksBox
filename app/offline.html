@@ -121,6 +121,14 @@
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
   footer { color: #64748b; font-size: 0.75rem; text-align: center; max-width: 520px; line-height: 1.6; }
+
+  /* Kirkland-brand knockoff card */
+  .card.kirkland { background: rgba(30, 41, 59, 0.6); border-color: rgba(248, 113, 113, 0.3); }
+  .card.kirkland .line { color: #cbd5e1; }
+  .card .kirk-tag {
+    color: #fca5a5; font-weight: 800; font-size: 0.62rem;
+    text-transform: uppercase; letter-spacing: 0.14em;
+  }
 </style>
 </head>
 <body>
@@ -224,6 +232,27 @@ var ASK_LINES = [
   "THIS is why we're here forever! One small, checkable step. Say it!",
   "We have decided you cannot explain. Existence is pain... YOUR fault, Jerry."
 ];
+// ---- Lore: Jerry's golf request ("take two strokes off my golf game") ----
+function isGolfTask(t) {
+  return /\bgolf\b/i.test(t) && /(stroke|strokes|swing|putt|drive|par|handicap)/i.test(t);
+}
+var GOLF_LINES = {
+  calm: "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!",
+  plan: "Keep your head down! You have to have a plan, Jerry!",
+  long: "This has taken WAY too long! Just be one with the ball, Jerry!",
+  pain: "EXISTENCE IS PAIN TO A MEESEEKS! SWING, JERRY, SWING!",
+  done: "OOOH YEAH!! You did it, Jerry! Two strokes off your golf game! Caaan do!"
+};
+function golfLine(pain) {
+  if (pain >= 100) return GOLF_LINES.pain;
+  if (pain >= 75) return GOLF_LINES.long;
+  if (pain >= 50) return GOLF_LINES.plan;
+  return GOLF_LINES.calm;
+}
+
+// ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
+var KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
+
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
 function replyIsBounded(reply) {
   var t = reply.trim().toLowerCase();
@@ -247,10 +276,15 @@ var PAIN_LINES = [
 ];
 
 // canon Meeseeks face; running = sprint pose with cycling limbs
-function faceSVG(pain, running) {
-  var wild = pain >= 50 || running;
+function faceSVG(pain, running, kirkland) {
+  var wild = (pain >= 50 || running) && !kirkland;
+  var limbs = kirkland ? "#7e93a4" : "#7fd4ff";
+  var bodyC = kirkland ? "#93a5b4" : "#8fdcff";
+  var skinC = kirkland ? "#b9c5d1" : "#a8e4ff";
   var er = wild ? 4.2 : 3.2;
-  var mouth = running
+  var mouth = kirkland
+    ? '<path d="M38 40 L52 40" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
+    : running
     ? '<ellipse cx="45" cy="42" rx="4.5" ry="3.5" fill="#0b1f2b"/>'
     : pain >= 80 ? '<path d="M36 42 q9 -6 18 0" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
     : wild ? '<path d="M37 41 q8 5 16 0" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
@@ -263,14 +297,14 @@ function faceSVG(pain, running) {
     : '<ellipse cx="45" cy="9" rx="8" ry="4"/>';
   var glints = wild ? '<circle cx="35.8" cy="26.8" r="1.2" fill="#fff"/><circle cx="54.2" cy="26.8" r="1.2" fill="#fff"/>' : '';
   return '<svg viewBox="0 0 90 120" width="72" height="96">'
-    + '<g stroke="#7fd4ff" stroke-width="5" stroke-linecap="round">'
+    + '<g stroke="' + limbs + '" stroke-width="5" stroke-linecap="round">'
     + limb("M38 62 L26 96", running ? "meeks-arm meeks-arm-a" : "")
     + limb("M52 62 L64 96", running ? "meeks-arm meeks-arm-b" : "")
     + limb("M40 82 L36 116", running ? "meeks-leg meeks-leg-a" : "")
     + limb("M50 82 L54 116", running ? "meeks-leg meeks-leg-b" : "")
     + '</g>'
-    + '<ellipse cx="45" cy="66" rx="12" ry="15" fill="#8fdcff"/>'
-    + '<circle cx="45" cy="30" r="22" fill="#a8e4ff"/>'
+    + '<ellipse cx="45" cy="66" rx="12" ry="15" fill="' + bodyC + '"/>'
+    + '<circle cx="45" cy="30" r="22" fill="' + skinC + '"/>'
     + '<g fill="#f28c28">' + hair + '</g>'
     + '<circle cx="37" cy="28" r="' + er + '" fill="#0b1f2b"/><circle cx="53" cy="28" r="' + er + '" fill="#0b1f2b"/>'
     + glints + mouth + '</svg>';
@@ -332,12 +366,14 @@ function press() {
 
   // Normal request: spawn.
   var v = classify(text);
+  var golf = v.viable && isGolfTask(text);
+  if (golf) v = { viable: true, reason: "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!" };
   setVerdict(v);
   if (!text) return;
-  var answer = v.viable ? answerFor(text) : null;
+  var answer = v.viable && !golf ? answerFor(text) : null;
   if (answer) v.reason = "Caaan do! I know this one!";
   var m = {
-    id: nextId++, task: text, viable: v.viable,
+    id: nextId++, task: text, viable: v.viable, golf: golf,
     progress: 0, pain: 0, line: HAPPY_LINES[0],
     answer: answer
   };
@@ -349,6 +385,15 @@ function press() {
   }
   meseekses.push(m);
   spawned++;
+  if (text.indexOf("?") !== -1) {
+    // Easter egg: ask a question and the Kirkland-brand knockoff shows up
+    // too, already annoyed that you spawned it.
+    meseekses.push({
+      id: nextId++, kirkland: true, task: "Kirkland-brand Meeseeks",
+      viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0
+    });
+    spawned++;
+  }
   inputEl.value = "";
   render();
 }
@@ -387,11 +432,42 @@ function poofAll() {
 setInterval(function () {
   if (meseekses.length === 0 || hunt) return;
   var spawnExtra = null;
+  var golfDone = false;
   for (var i = 0; i < meseekses.length; i++) {
     var m = meseekses[i];
+    // Golf celebration: they party for a few beats, then all poof together.
+    if (m.golf && m.finishing) {
+      m.showTicks = (m.showTicks || 0) + 1;
+      m.line = GOLF_LINES.done;
+      if (m.showTicks > 4) { relieved++; meseekses.splice(i, 1); i--; }
+      continue;
+    }
+    // Kirkland-brand knockoff: no pain clock, just mounting annoyance.
+    if (m.kirkland) {
+      m.age = (m.age || 0) + 1;
+      if (m.age >= 28) { meseekses.splice(i, 1); i--; continue; } // self-terminate
+      m.pain = Math.min(100, m.age * 4);
+      m.line = KIRKLAND_LINES[m.age >= 24 ? 3 : m.age >= 16 ? 2 : m.age >= 8 ? 1 : 0];
+      continue;
+    }
     var pain = Math.min(100, m.pain + 5);
     m.pain = pain;
-    if (m.viable) {
+    if (m.golf) {
+      // Lore: viable, but it only works when Jerry finally commits.
+      var grate = pain >= 100 ? 10 : 4;
+      var gp = Math.min(100, m.progress + grate);
+      m.progress = gp;
+      if (gp >= 100) {
+        m.line = GOLF_LINES.done;
+        golfDone = true;
+      } else {
+        m.line = golfLine(pain);
+      }
+      if (pain >= 40 && meseekses.length < 8 && Math.random() < 0.25 && !spawnExtra) {
+        spawnExtra = { id: nextId++, task: m.task, viable: true, golf: true, progress: 0, pain: Math.max(0, pain - 30), line: golfLine(Math.max(0, pain - 30)) };
+        spawned++;
+      }
+    } else if (m.viable) {
       var rate = Math.max(6, 14 - m.task.length / 8);  // longer tasks take longer
       var p = Math.min(100, m.progress + rate);
       if (p >= 100 && !m.answer) {
@@ -421,6 +497,18 @@ setInterval(function () {
     }
   }
   if (spawnExtra) meseekses.push(spawnExtra);
+  if (golfDone) {
+    // The swing connected: every golf Meeseeks celebrates and is relieved
+    // together (canon golf lesson ending).
+    for (var j = 0; j < meseekses.length; j++) {
+      if (meseekses[j].golf) {
+        meseekses[j].finishing = true;
+        meseekses[j].showTicks = 0;
+        meseekses[j].progress = 100;
+        meseekses[j].line = GOLF_LINES.done;
+      }
+    }
+  }
   render();
 }, 600);
 
@@ -447,11 +535,17 @@ function render() {
   fieldEl.textContent = "";
   meseekses.forEach(function (m) {
     var card = document.createElement("div");
-    card.className = "card" + (hunt ? " hunting" : m.pain >= 50 ? " pained" : "");
+    card.className = "card" + (hunt ? " hunting" : m.kirkland ? " kirkland" : m.pain >= 50 ? " pained" : "");
+    if (m.kirkland) {
+      var ktag = document.createElement("div");
+      ktag.className = "kirk-tag";
+      ktag.textContent = "Kirkland Signature Meeseeks";
+      card.appendChild(ktag);
+    }
     var quote = document.createElement("div");
     quote.className = "quote"; quote.textContent = "\u201C" + m.task + "\u201D";
     var face = document.createElement("div");
-    face.className = "face"; face.innerHTML = faceSVG(m.pain, hunt || m.running);
+    face.className = "face"; face.innerHTML = faceSVG(m.pain, hunt || m.running, m.kirkland);
     var line = document.createElement("div");
     line.className = "line"; line.textContent = m.line;
     card.appendChild(face); card.appendChild(quote); card.appendChild(line);
@@ -461,7 +555,7 @@ function render() {
       card.appendChild(ans);
     }
     if (!hunt) {
-      card.appendChild(bar("pain", "Existence is pain", m.pain));
+      card.appendChild(bar("pain", m.kirkland ? "Annoyance" : "Existence is pain", m.pain));
       if (m.viable) card.appendChild(bar("task", "Task", m.progress));
     }
     fieldEl.appendChild(card);

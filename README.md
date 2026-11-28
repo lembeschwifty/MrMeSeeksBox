@@ -16,6 +16,7 @@ This first release (v0.1.0) is a **simulation**: both the app and the command-li
 4. **A good task gets finished fast.** The Meeseeks works, gets to 100%, shouts "Oooh yeah! Caaan do!", and poofs away in a puff of smoke. All is well.
 5. **A bad task never finishes.** The pain climbs. His hair stands on end, his eyes go wild, and in desperation he presses the box to spawn more Meeseeks to help. The pile grows until you step in. The command-line tool reports this as exit code 1, in case a Meeseeks' suffering needs to be machine-readable too.
 6. **Ask an attainable question and he answers it.** "What is 2+2?" gets a real "4! Caaan do!" held up on the card before he poofs away, proud of himself. Math and a small case of known facts (the Stooges, the meaning of life) are attainable to a Meeseeks.
+7. **Jerry's golf request is lore-accurate.** Ask "take two strokes off my golf game" and the Meeseeks squares your shoulders, loses patience as the pile of helper Meeseeks grows, and when the swing finally connects they ALL celebrate and poof together. ("Two strokes? Caaan do!")
 7. **Open-ended goals get questioned.** The Meeseeks won't just suffer silently anymore: he asks you what "done" looks like, and keeps pressing until you give him a finish line. Give him one ("get 100 dollars") and he happily finishes it and poofs. Fail to explain three times, and the Meeseeks team up, decide that YOU are why existence is pain, shout "GET THEM!!", and charge at the screen. Reload and be more specific next time.
 
 ## Try it
