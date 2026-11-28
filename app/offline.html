@@ -255,7 +255,11 @@ function golfLine(pain) {
 }
 
 // ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
-var KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
+// Kirkland-brand (canon S4 "Edge of Tomorty"): red, blond, smokes, does NOT
+// want to help. Spawns randomly INSTEAD of a real Meeseeks, despawns after
+// 10 seconds with "later loser".
+var KIRKLAND_SPAWN_CHANCE = 0.1;
+var KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "later loser"];
 
 var ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
 var CROWD_MAX = 50;           // the pile can reach this size while questioning
@@ -302,9 +306,11 @@ var PAIN_LINES = [
 // canon Meeseeks face; running = sprint pose with cycling limbs
 function faceSVG(pain, running, kirkland) {
   var wild = (pain >= 50 || running) && !kirkland;
-  var limbs = kirkland ? "#7e93a4" : "#7fd4ff";
-  var bodyC = kirkland ? "#93a5b4" : "#8fdcff";
-  var skinC = kirkland ? "#b9c5d1" : "#a8e4ff";
+  var limbs = kirkland ? "#d95348" : "#7fd4ff"; // canon Kirkland: red
+  var bodyC = kirkland ? "#e85d55" : "#8fdcff";
+  var skinC = kirkland ? "#f8756b" : "#a8e4ff";
+  var hairC = kirkland ? "#fcd34d" : "#f28c28"; // canon Kirkland: blond
+  var wild2 = wild || kirkland;
   var er = wild ? 4.2 : 3.2;
   var mouth = kirkland
     ? '<path d="M38 40 L52 40" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
@@ -316,7 +322,7 @@ function faceSVG(pain, running, kirkland) {
   var limb = function (d, cls) {
     return '<g class="' + cls + '"><path d="' + d + '"/></g>';
   };
-  var hair = wild
+  var hair = wild2
     ? '<ellipse cx="45" cy="5" rx="7" ry="6"/><ellipse cx="34" cy="8" rx="4" ry="5"/><ellipse cx="56" cy="8" rx="4" ry="5"/>'
     : '<ellipse cx="45" cy="9" rx="8" ry="4"/>';
   var glints = wild ? '<circle cx="35.8" cy="26.8" r="1.2" fill="#fff"/><circle cx="54.2" cy="26.8" r="1.2" fill="#fff"/>' : '';
@@ -329,9 +335,16 @@ function faceSVG(pain, running, kirkland) {
     + '</g>'
     + '<ellipse cx="45" cy="66" rx="12" ry="15" fill="' + bodyC + '"/>'
     + '<circle cx="45" cy="30" r="22" fill="' + skinC + '"/>'
-    + '<g fill="#f28c28">' + hair + '</g>'
+    + '<g fill="' + hairC + '">' + hair + '</g>'
     + '<circle cx="37" cy="28" r="' + er + '" fill="#0b1f2b"/><circle cx="53" cy="28" r="' + er + '" fill="#0b1f2b"/>'
-    + glints + mouth + '</svg>';
+    + glints + mouth
+    + (kirkland
+      ? '<ellipse cx="45" cy="47" rx="5.5" ry="4" fill="#fcd34d"/>'
+        + '<rect x="50" y="38" width="13" height="3" rx="1.5" fill="#f3f4f6" transform="rotate(-12 50 38)"/>'
+        + '<circle cx="63.4" cy="36.8" r="1.6" fill="#f97316"/>'
+        + '<path d="M64.5 35 q3 -4 1 -8" stroke="#cbd5e1" stroke-width="1.2" fill="none" opacity="0.8"/>'
+      : '')
+    + '</svg>';
 }
 
 // ---- state ----
@@ -406,6 +419,21 @@ function press() {
   if (golf) v = { viable: true, reason: "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!" };
   setVerdict(v);
   if (!text) return;
+  // Sometimes the box is off-brand: a random press spawns a lazy red
+  // Kirkland-brand Meeseeks INSTEAD of the real thing. Only one at a time.
+  var kirklandActive = false;
+  for (var k2 = 0; k2 < meseekses.length; k2++) if (meseekses[k2].kirkland) { kirklandActive = true; break; }
+  if (!kirklandActive && Math.random() < KIRKLAND_SPAWN_CHANCE) {
+    setVerdict({ viable: false, reason: "Huh. The box just burped out a Kirkland-brand Meeseeks. It looks... disappointed." });
+    meseekses.push({
+      id: nextId++, kirkland: true, task: text,
+      viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0
+    });
+    spawned++;
+    inputEl.value = "";
+    render();
+    return;
+  }
   var answer = v.viable && !golf ? answerFor(text) : null;
   if (answer) v.reason = "Caaan do! I know this one!";
   var m = {
@@ -422,15 +450,6 @@ function press() {
   }
   meseekses.push(m);
   spawned++;
-  if (text.indexOf("?") !== -1) {
-    // Easter egg: ask a question and the Kirkland-brand knockoff shows up
-    // too, already annoyed that you spawned it.
-    meseekses.push({
-      id: nextId++, kirkland: true, task: "Kirkland-brand Meeseeks",
-      viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0
-    });
-    spawned++;
-  }
   inputEl.value = "";
   render();
 }
@@ -501,12 +520,13 @@ setInterval(function () {
       if (m.showTicks > 4) { relieved++; meseekses.splice(i, 1); i--; }
       continue;
     }
-    // Kirkland-brand knockoff: no pain clock, just mounting annoyance.
+    // Kirkland-brand knockoff: no pain clock, just mounting annoyance, then
+    // it says "later loser" and despawns after ~10 seconds.
     if (m.kirkland) {
       m.age = (m.age || 0) + 1;
-      if (m.age >= 28) { meseekses.splice(i, 1); i--; continue; } // self-terminate
-      m.pain = Math.min(100, m.age * 4);
-      m.line = KIRKLAND_LINES[m.age >= 24 ? 3 : m.age >= 16 ? 2 : m.age >= 8 ? 1 : 0];
+      if (m.age >= 17) { meseekses.splice(i, 1); i--; continue; } // despawn
+      m.pain = Math.min(100, m.age * 6);
+      m.line = KIRKLAND_LINES[m.age >= 14 ? 3 : m.age >= 10 ? 2 : m.age >= 5 ? 1 : 0];
       continue;
     }
     var pain = Math.min(100, m.pain + 5);

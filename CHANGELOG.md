@@ -7,6 +7,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- **Kirkland-brand lore accuracy** (S4 "Edge of Tomorty: Rick Die
+  Rickpeat"): the knockoff is now canon red with a wild blond mane, blond
+  facial hair and a lit cigarette. It spawns randomly (10% chance) INSTEAD
+  of a normal Meeseeks, only one at a time, does nothing but be annoyed at
+  you, and despawns after 10 seconds with "later loser". It refuses to
+  join the horde when the real Meeseeks charge.
 - **The pile grows while you think**: during an open-ended questioning
   window, the original Meeseeks calls 2-4 reinforcements every tick, up to
   50. Whatever triggers the charge (10s timeout, 3s nonsense fuse, or three

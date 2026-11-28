@@ -17,6 +17,7 @@
 
 
 
+
 const { useState, useRef, useEffect } = React;
 const { motion, AnimatePresence } = window.Motion;
 
@@ -103,7 +104,11 @@ function golfLine(pain) {
 }
 
 // ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
-const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
+// Kirkland-brand (canon S4 "Edge of Tomorty"): red, blond, smokes, does NOT
+// want to help. Spawns randomly INSTEAD of a real Meeseeks, despawns after
+// 10 seconds with "later loser".
+const KIRKLAND_SPAWN_CHANCE = 0.1;
+const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "later loser"];
 
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
 const ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
@@ -153,9 +158,10 @@ function MeeseeksFace({ pain, running, kirkland }) {
   // Kirkland-brand knockoff: muted warehouse grey-blue, permanently bored.
   const pained = pain > 0;
   const wild = (pain >= 50 || running) && !kirkland;
-  const skin = kirkland ? "#b9c5d1" : "#a8e4ff";
-  const body = kirkland ? "#93a5b4" : "#8fdcff";
-  const limbs = kirkland ? "#7e93a4" : "#7fd4ff";
+  const skin = kirkland ? "#f8756b" : "#a8e4ff"; // canon Kirkland: red
+  const body = kirkland ? "#e85d55" : "#8fdcff";
+  const limbs = kirkland ? "#d95348" : "#7fd4ff";
+  const hairC = kirkland ? "#fcd34d" : "#f28c28"; // canon Kirkland: blond
   const limb = (d, cls) => (
     <g className={cls} style={{ transformOrigin: "45px 66px" }}><path d={d} /></g>
   );
@@ -169,8 +175,8 @@ function MeeseeksFace({ pain, running, kirkland }) {
       </g>
       <ellipse cx="45" cy="66" rx="12" ry="15" fill={body} />
       <circle cx="45" cy="30" r="22" fill={skin} />
-      <g fill="#f28c28">
-        {wild ? (
+      <g fill={hairC}>
+        {wild || kirkland ? (
           <React.Fragment>
             <ellipse cx="45" cy="5" rx="7" ry="6" />
             <ellipse cx="34" cy="8" rx="4" ry="5" />
@@ -196,6 +202,14 @@ function MeeseeksFace({ pain, running, kirkland }) {
         <path d={pain >= 80 ? "M36 42 q9 -6 18 0" : "M37 41 q8 5 16 0"} stroke="#0b1f2b" strokeWidth="2" fill="none" />
       ) : (
         <path d="M37 38 q8 7 16 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      )}
+      {kirkland && (
+        <React.Fragment>
+          <ellipse cx="45" cy="47" rx="5.5" ry="4" fill="#fcd34d" />
+          <rect x="50" y="38" width="13" height="3" rx="1.5" fill="#f3f4f6" transform="rotate(-12 50 38)" />
+          <circle cx="63.4" cy="36.8" r="1.6" fill="#f97316" />
+          <path d="M64.5 35 q3 -4 1 -8" stroke="#cbd5e1" strokeWidth="1.2" fill="none" opacity="0.8" />
+        </React.Fragment>
       )}
     </svg>
   );
@@ -241,10 +255,12 @@ function App() {
           }
           // Kirkland-brand knockoff: no pain clock, just mounting annoyance.
           if (m.kirkland) {
+            // Red knockoff: no pain clock, just mounting annoyance, then it
+            // says "later loser" and despawns after ~10 seconds.
             const age = (m.age || 0) + 1;
-            if (age >= 28) continue; // self-terminate: poof without relief
-            const kIdx = age >= 24 ? 3 : age >= 16 ? 2 : age >= 8 ? 1 : 0;
-            next.push({ ...m, age, line: KIRKLAND_LINES[kIdx], pain: Math.min(100, age * 4) });
+            if (age >= 17) continue; // despawn
+            const kIdx = age >= 14 ? 3 : age >= 10 ? 2 : age >= 5 ? 1 : 0;
+            next.push({ ...m, age, line: KIRKLAND_LINES[kIdx], pain: Math.min(100, age * 6) });
             continue;
           }
           // Universal existence clock: pain rises for everyone, always.
@@ -348,7 +364,9 @@ function App() {
         });
       }
       if (additions.length > 0) setSpawned((s) => s + additions.length);
-      return [...horde, ...additions, ...kirk].map((m) => ({ ...m, running: true, line: "GET THEM!!" }));
+      return [...horde, ...additions, ...kirk].map((m) =>
+        m.kirkland ? m : { ...m, running: true, line: "GET THEM!!" }
+      );
     });
     setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
     if (huntTimer.current) clearTimeout(huntTimer.current);
@@ -424,6 +442,19 @@ function App() {
     }
     setVerdict(v);
     if (!text) return;
+    // Sometimes the box is off-brand: a random press spawns a lazy red
+    // Kirkland-brand Meeseeks INSTEAD of the real thing. Only one at a time.
+    const kirklandActive = meseekses.some((m) => m.kirkland);
+    if (!kirklandActive && Math.random() < KIRKLAND_SPAWN_CHANCE) {
+      setVerdict({ viable: false, reason: "Huh. The box just burped out a Kirkland-brand Meeseeks. It looks... disappointed." });
+      setMeseekses((prev) => [
+        ...prev,
+        { id: idRef.current++, kirkland: true, task: text, viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0 },
+      ]);
+      setSpawned((s) => s + 1);
+      setTask("");
+      return;
+    }
     const answer = v.viable && !isGolfTask(text) ? answerFor(text) : null;
     if (answer) v.reason = "Caaan do! I know this one!";
     const m = {
@@ -437,15 +468,7 @@ function App() {
       lineIdx: 0,
       answer,
     };
-    if (text.includes("?")) {
-      // Easter egg: ask a question and the Kirkland-brand knockoff shows
-      // up too, already annoyed that you spawned it.
-      setMeseekses((prev) => [
-        ...prev,
-        { id: idRef.current++, kirkland: true, task: "Kirkland-brand Meeseeks", viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0 },
-      ]);
-      setSpawned((s) => s + 1);
-    }
+
     if (!v.viable) {
       // open-ended: start the questioning loop, with a deadline
       m.asking = true;
