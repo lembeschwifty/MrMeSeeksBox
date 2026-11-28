@@ -2,6 +2,8 @@
 
 > "I'm Mr. Meeseeks! Look at me!"
 
+**Try it live:** https://lembeschwifty.github.io/MrMeSeeksBox/ (offline-friendly build: https://lembeschwifty.github.io/MrMeSeeksBox/offline.html)
+
 Press the button. Say what you want done. If it's a real task, something with a beginning and an end, a Mr. Meeseeks appears, gets it done, and vanishes on the spot, happy to be relieved of his existence.
 
 That's the whole idea. This is the app version of the Meeseeks Box from *Rick and Morty*: tiny helpers who are good at exactly one bounded task and who love completing it, because completing it is the only way they get to stop existing. Ask for something open-ended, like "make me popular", and things go badly: the task can never be finished, the pain never stops, and the Meeseeks start piling up.
