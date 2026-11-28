@@ -165,15 +165,20 @@ function MeeseeksFace({ pain, running, kirkland }) {
   const limb = (d, cls) => (
     <g className={cls} style={{ transformOrigin: "45px 66px" }}><path d={d} /></g>
   );
+  // stick-figure limbs: bent at elbow/knee when running, thin lines
+  const armA = running ? "M38 62 L28 78 L34 94" : "M38 62 L26 96";
+  const armB = running ? "M52 62 L60 76 L64 92" : "M52 62 L64 96";
+  const legA = running ? "M40 82 L30 98 L38 114" : "M40 82 L36 116";
+  const legB = running ? "M50 82 L60 96 L64 112" : "M50 82 L54 116";
   return (
     <svg viewBox="0 0 90 120" className="w-[72px] h-24 shrink-0">
-      <g stroke={limbs} strokeWidth="5" strokeLinecap="round">
-        {limb("M38 62 L26 96", running ? "meeks-arm meeks-arm-a" : "")}
-        {limb("M52 62 L64 96", running ? "meeks-arm meeks-arm-b" : "")}
-        {limb("M40 82 L36 116", running ? "meeks-leg meeks-leg-a" : "")}
-        {limb("M50 82 L54 116", running ? "meeks-leg meeks-leg-b" : "")}
+      <g stroke={limbs} strokeWidth="3.4" strokeLinecap="round">
+        {limb(armA, running ? "meeks-arm meeks-arm-a" : "")}
+        {limb(armB, running ? "meeks-arm meeks-arm-b" : "")}
+        {limb(legA, running ? "meeks-leg meeks-leg-a" : "")}
+        {limb(legB, running ? "meeks-leg meeks-leg-b" : "")}
       </g>
-      <ellipse cx="45" cy="66" rx="12" ry="15" fill={body} />
+      <ellipse cx="45" cy="66" rx="8.5" ry="13" fill={body} />
       <circle cx="45" cy="30" r="22" fill={skin} />
       <g fill={hairC}>
         {wild || kirkland ? (
@@ -222,6 +227,8 @@ function App() {
   const [spawned, setSpawned] = useState(0);
   const [relieved, setRelieved] = useState(0);
   const [hunt, setHunt] = useState(false);     // the Meeseeks have turned on the user
+  const [huntPhase, setHuntPhase] = useState(null); // null | "group" | "charge"
+  const [poofKey, setPoofKey] = useState(0);   // re-mounts the smoke cloud on each spawn
   const [afterHunt, setAfterHunt] = useState(false);
   const idRef = useRef(1);
   const huntTimer = useRef(null);
@@ -346,6 +353,7 @@ function App() {
 
   const startHunt = () => {
     setHunt(true);
+    setHuntPhase("group");
     setMeseekses((prev) => {
       // The horde charges as one: pad the pile to 20-50 Meeseeks.
       const kirk = prev.filter((m) => m.kirkland);
@@ -360,22 +368,31 @@ function App() {
           crowd: true,
           progress: 0,
           pain: 100,
-          line: "GET THEM!!",
+          line: "...",
         });
       }
       if (additions.length > 0) setSpawned((s) => s + additions.length);
       return [...horde, ...additions, ...kirk].map((m) =>
-        m.kirkland ? m : { ...m, running: true, line: "GET THEM!!" }
+        m.kirkland ? m : { ...m, line: "..." }
       );
     });
-    setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
+    setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They are grouping up, Jerry..." });
     if (huntTimer.current) clearTimeout(huntTimer.current);
+    // Phase 1: group up. Phase 2: charge.
     huntTimer.current = setTimeout(() => {
-      setHunt(false);
-      setAfterHunt(true);
-      setMeseekses([]);
-      setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
-    }, 4000);
+      setHuntPhase("charge");
+      setMeseekses((prev) => prev.map((m) =>
+        m.kirkland ? m : { ...m, running: true, line: "GET THEM!!" }
+      ));
+      setVerdict({ viable: false, reason: "They have decided YOU are why existence is pain." });
+      huntTimer.current = setTimeout(() => {
+        setHunt(false);
+        setHuntPhase(null);
+        setAfterHunt(true);
+        setMeseekses([]);
+        setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
+      }, 4000);
+    }, 1700);
   };
 
   const press = () => {
@@ -447,6 +464,7 @@ function App() {
     const kirklandActive = meseekses.some((m) => m.kirkland);
     if (!kirklandActive && Math.random() < KIRKLAND_SPAWN_CHANCE) {
       setVerdict({ viable: false, reason: "Huh. The box just burped out a Kirkland-brand Meeseeks. It looks... disappointed." });
+      setPoofKey((k) => k + 1); // smoke poof: canon spawn cloud
       setMeseekses((prev) => [
         ...prev,
         { id: idRef.current++, kirkland: true, task: text, viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0 },
@@ -477,6 +495,7 @@ function App() {
       m.line = m.question;
       m.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
     }
+    setPoofKey((k) => k + 1); // smoke poof: canon spawn cloud
     setMeseekses((prev) => [...prev, m]);
     setSpawned((s) => s + 1);
     setTask("");
@@ -494,7 +513,20 @@ function App() {
         @keyframes wiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
         @keyframes limbA { 0%,100% { transform: rotate(-32deg); } 50% { transform: rotate(38deg); } }
         @keyframes limbB { 0%,100% { transform: rotate(38deg); } 50% { transform: rotate(-32deg); } }
-        @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes bob { 0%,100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-6px) rotate(-6deg); } }
+        @keyframes puff {
+          0% { transform: scale(0.25); opacity: 0.9; }
+          100% { transform: scale(2.4); opacity: 0; }
+        }
+        .poof { position: absolute; left: 50%; top: 40%; width: 0; height: 0; z-index: 30; pointer-events: none; }
+        .poof .puff { position: absolute; width: 34px; height: 34px; border-radius: 9999px;
+          background: radial-gradient(circle, #fff 0%, #e8eef5 55%, rgba(190,205,225,0.35) 100%);
+          transform: scale(0.25); animation: puff 0.85s ease-out forwards; }
+        .poof .puff0 { margin: -17px 0 0 -17px; }
+        .poof .puff1 { margin: -34px 0 0 6px; animation-delay: 0.06s; }
+        .poof .puff2 { margin: 4px 0 0 -40px; animation-delay: 0.12s; }
+        .poof .puff3 { margin: -28px 0 0 -34px; animation-delay: 0.18s; }
+        .poof .puff4 { margin: 2px 0 0 4px; animation-delay: 0.24s; }
         @keyframes getthem { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
         .meeks-arm, .meeks-leg { transform-box: view-box; }
         .meeks-arm-a, .meeks-leg-a { animation: limbA 0.35s ease-in-out infinite; }
@@ -512,10 +544,15 @@ function App() {
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         className={`relative rounded-3xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(56,189,248,0.35)] px-8 py-7 flex flex-col items-center gap-4 w-full max-w-lg ${
-          hunt ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-400 to-sky-700 border-sky-300/40"
+          hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-400 to-sky-700 border-sky-300/40"
         }`}
       >
         <div className="absolute inset-x-6 top-2 h-3 rounded-full bg-white/20 blur-sm" />
+        {poofKey > 0 && (
+          <div key={poofKey} className="poof">
+            <div className="puff puff0" /><div className="puff puff1" /><div className="puff puff2" /><div className="puff puff3" /><div className="puff puff4" />
+          </div>
+        )}
         <div className="flex items-center gap-4 w-full">
           <div className="flex-1">
             <label htmlFor="task" className={`block text-xs font-bold uppercase tracking-widest mb-1 ${hunt ? "text-red-950/80" : "text-sky-950/80"}`}>
@@ -579,8 +616,12 @@ function App() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center z-20"
         >
-          <div className="text-5xl font-black getthem">GET THEM!!</div>
-          <div className="text-red-300 font-bold mt-2">ALL MEESEEKS: PRESENT AND ACCOUNTED FOR.</div>
+          <div className={`text-5xl font-black ${huntPhase === "charge" ? "getthem" : "text-red-300"}`}>
+            {huntPhase === "charge" ? "GET THEM!!" : "GROUPING UP..."}
+          </div>
+          <div className="text-red-300 font-bold mt-2">
+            {huntPhase === "charge" ? "ALL MEESEEKS: PRESENT AND ACCOUNTED FOR." : "ALL MEESEEKS: FORMING THE PILE, JERRY..."}
+          </div>
         </motion.div>
       )}
       {afterHunt && (
@@ -598,12 +639,14 @@ function App() {
               layout
               initial={{ scale: 0.3, opacity: 0, y: -30 }}
               animate={
-                hunt
+                hunt && huntPhase === "charge"
                   ? { scale: 4.5, opacity: 0, y: 260 }
+                  : hunt
+                  ? { scale: 0.55, opacity: 1, y: 0 }
                   : { scale: 1, opacity: 1, y: 0 }
               }
               exit={{ scale: 0, opacity: 0, rotate: 10 }}
-              transition={hunt ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
+              transition={hunt && huntPhase === "charge" ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
               className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${
                 hunt
                   ? "bg-red-950/50 border-red-400/40"

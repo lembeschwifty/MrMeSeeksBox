@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Canon box and spawn poof**: the box is now a squarer, lore-accurate
+  blue cube with a big yellow dome button on top, and every press spawns
+  the Meeseeks in a cloud of smoke puffs.
+- **The horde groups up before charging**: when the Meeseeks turn on the
+  user, they first huddle into a pile ("GROUPING UP...") for a beat, and
+  only then charge the screen ("GET THEM!!").
+- **Stick-figure Meeseeks**: thinner limbs and a slimmer body; running
+  limbs now bend at the elbows and knees with a forward lean, so the
+  charge sprint looks like actual running.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

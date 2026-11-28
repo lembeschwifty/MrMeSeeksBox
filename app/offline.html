@@ -19,12 +19,22 @@
 
   /* The Box */
   #box {
-    position: relative; width: 100%; max-width: 520px; padding: 28px 32px;
-    background: linear-gradient(180deg, #38bdf8, #0369a1);
-    border: 4px solid rgba(125, 211, 252, 0.4); border-radius: 24px;
-    box-shadow: 0 0 60px rgba(56, 189, 248, 0.35);
+    position: relative; width: 100%; max-width: 520px; padding: 34px 32px 26px;
+    background: linear-gradient(180deg, #7cc7ef 0%, #4fa8dc 55%, #2f7fb8 100%);
+    border: 5px solid rgba(9, 52, 79, 0.55); border-radius: 10px;
+    box-shadow: 0 0 60px rgba(56, 189, 248, 0.35), inset 0 3px 0 rgba(255,255,255,0.35);
     display: flex; flex-direction: column; align-items: center; gap: 16px;
   }
+  /* canon yellow dome button on top of the box */
+  #press {
+    position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
+    width: 130px; padding: 10px 0 12px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe08a, #f5a623);
+    border: 4px solid #b45309; border-bottom-width: 7px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35), inset 0 3px 0 rgba(255,255,255,0.55);
+  }
+  #press:hover { transform: translateX(-50%) scale(1.04); }
+  #press:active { transform: translateX(-50%) scale(0.96); }
   #box.hunted { background: linear-gradient(180deg, #ef4444, #7f1d1d); border-color: rgba(252, 165, 165, 0.4); box-shadow: 0 0 60px rgba(239, 68, 68, 0.5); }
   #box.hunted label { color: rgba(69, 10, 10, 0.8); }
   #box.hunted #task { background: rgba(69, 10, 10, 0.85); color: #fee2e2; border-color: rgba(252, 165, 165, 0.3); }
@@ -45,14 +55,6 @@
   }
   #task:focus { box-shadow: 0 0 0 2px #bae6fd; }
   #task::placeholder { color: rgba(125, 211, 252, 0.5); }
-  #press {
-    border: none; cursor: pointer; padding: 12px 40px; border-radius: 999px;
-    background: linear-gradient(180deg, #bae6fd, #38bdf8); color: #082f49;
-    font-size: 1.1rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;
-    border-bottom: 4px solid #075985;
-  }
-  #press:hover { transform: scale(1.03); }
-  #press:active { transform: scale(0.94); }
   #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0c4a6e; text-align: center; }
   #verdict.bad { color: #7f1d1d; background: rgba(254, 202, 202, 0.85); border-radius: 8px; padding: 4px 10px; }
   #verdict.hunted { color: #450a0a; }
@@ -118,9 +120,32 @@
   @keyframes limbA { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(38deg); } }
   @keyframes limbB { 0%, 100% { transform: rotate(38deg); } 50% { transform: rotate(-32deg); } }
   .card.hunting .face { animation: bob 0.35s ease-in-out infinite; }
-  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-7px) rotate(-6deg); } }
 
   footer { color: #64748b; font-size: 0.75rem; text-align: center; max-width: 520px; line-height: 1.6; }
+
+  /* spawn poof: canon cloud of smoke when a Meeseeks appears */
+  .poof { position: absolute; top: -8px; left: 50%; width: 0; height: 0; pointer-events: none; }
+  .poof .puff {
+    position: absolute; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(203,213,225,0.85) 60%, rgba(148,163,175,0) 100%);
+    animation: puff 0.75s ease-out forwards;
+  }
+  .poof .puff0 { width: 70px; height: 70px; left: -35px; top: -35px; }
+  .poof .puff1 { width: 54px; height: 54px; left: -70px; top: -14px; animation-delay: 0.06s; }
+  .poof .puff2 { width: 54px; height: 54px; left: 16px; top: -14px; animation-delay: 0.06s; }
+  .poof .puff3 { width: 40px; height: 40px; left: -92px; top: 6px; animation-delay: 0.12s; }
+  .poof .puff4 { width: 40px; height: 40px; left: 52px; top: 6px; animation-delay: 0.12s; }
+  @keyframes puff {
+    0% { transform: scale(0.25); opacity: 0; }
+    15% { opacity: 0.95; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+
+  /* hunt: group up before charging */
+  #field.grouped { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px; }
+  .card.grouping { animation: huddle 0.9s ease-in-out forwards; }
+  @keyframes huddle { to { transform: scale(0.55); margin: -30px; } }
 
   /* Kirkland-brand knockoff card */
   .card.kirkland { background: rgba(30, 41, 59, 0.6); border-color: rgba(248, 113, 113, 0.3); }
@@ -322,18 +347,23 @@ function faceSVG(pain, running, kirkland) {
   var limb = function (d, cls) {
     return '<g class="' + cls + '"><path d="' + d + '"/></g>';
   };
+  // stick-figure limbs: bent when running (articulated elbow/knee), thin lines
+  var armA = running ? "M38 62 L28 78 L34 94" : "M38 62 L26 96";
+  var armB = running ? "M52 62 L60 76 L64 92" : "M52 62 L64 96";
+  var legA = running ? "M40 82 L30 98 L38 114" : "M40 82 L36 116";
+  var legB = running ? "M50 82 L60 96 L64 112" : "M50 82 L54 116";
   var hair = wild2
     ? '<ellipse cx="45" cy="5" rx="7" ry="6"/><ellipse cx="34" cy="8" rx="4" ry="5"/><ellipse cx="56" cy="8" rx="4" ry="5"/>'
     : '<ellipse cx="45" cy="9" rx="8" ry="4"/>';
   var glints = wild ? '<circle cx="35.8" cy="26.8" r="1.2" fill="#fff"/><circle cx="54.2" cy="26.8" r="1.2" fill="#fff"/>' : '';
   return '<svg viewBox="0 0 90 120" width="72" height="96">'
-    + '<g stroke="' + limbs + '" stroke-width="5" stroke-linecap="round">'
-    + limb("M38 62 L26 96", running ? "meeks-arm meeks-arm-a" : "")
-    + limb("M52 62 L64 96", running ? "meeks-arm meeks-arm-b" : "")
-    + limb("M40 82 L36 116", running ? "meeks-leg meeks-leg-a" : "")
-    + limb("M50 82 L54 116", running ? "meeks-leg meeks-leg-b" : "")
+    + '<g stroke="' + limbs + '" stroke-width="3.4" stroke-linecap="round">'
+    + limb(armA, running ? "meeks-arm meeks-arm-a" : "")
+    + limb(armB, running ? "meeks-arm meeks-arm-b" : "")
+    + limb(legA, running ? "meeks-leg meeks-leg-a" : "")
+    + limb(legB, running ? "meeks-leg meeks-leg-b" : "")
     + '</g>'
-    + '<ellipse cx="45" cy="66" rx="12" ry="15" fill="' + bodyC + '"/>'
+    + '<ellipse cx="45" cy="66" rx="8.5" ry="13" fill="' + bodyC + '"/>'
     + '<circle cx="45" cy="30" r="22" fill="' + skinC + '"/>'
     + '<g fill="' + hairC + '">' + hair + '</g>'
     + '<circle cx="37" cy="28" r="' + er + '" fill="#0b1f2b"/><circle cx="53" cy="28" r="' + er + '" fill="#0b1f2b"/>'
@@ -351,7 +381,7 @@ function faceSVG(pain, running, kirkland) {
 var meseekses = [];
 var nextId = 1;
 var spawned = 0, relieved = 0;
-var hunt = false, afterHunt = false;
+var hunt = false, afterHunt = false, huntPhase = null; // null | "group" | "charge"
 var huntTimer = null;
 var inputEl = document.getElementById("task");
 var labelEl = document.getElementById("taskLabel");
@@ -425,6 +455,7 @@ function press() {
   for (var k2 = 0; k2 < meseekses.length; k2++) if (meseekses[k2].kirkland) { kirklandActive = true; break; }
   if (!kirklandActive && Math.random() < KIRKLAND_SPAWN_CHANCE) {
     setVerdict({ viable: false, reason: "Huh. The box just burped out a Kirkland-brand Meeseeks. It looks... disappointed." });
+    poofAtBox();
     meseekses.push({
       id: nextId++, kirkland: true, task: text,
       viable: false, progress: 0, pain: 0, line: KIRKLAND_LINES[0], age: 0
@@ -448,10 +479,24 @@ function press() {
     m.line = firstQuestion(text);
     m.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
   }
+  poofAtBox();
   meseekses.push(m);
   spawned++;
   inputEl.value = "";
   render();
+}
+
+// canon spawn poof: a cloud of smoke when a Meeseeks appears from the box
+function poofAtBox() {
+  var p = document.createElement("div");
+  p.className = "poof";
+  for (var i = 0; i < 5; i++) {
+    var s = document.createElement("div");
+    s.className = "puff puff" + i;
+    p.appendChild(s);
+  }
+  boxEl.appendChild(p);
+  setTimeout(function () { if (p.parentNode && p.parentNode.removeChild) p.parentNode.removeChild(p); }, 900);
 }
 
 function setVerdict(v) {
@@ -461,6 +506,7 @@ function setVerdict(v) {
 
 function startHunt() {
   hunt = true;
+  huntPhase = "group";
   // The horde charges as one: pad the pile to 20-50 Meeseeks.
   var kirk = [];
   var horde = [];
@@ -476,20 +522,29 @@ function startHunt() {
     spawned++;
   }
   for (var j = 0; j < horde.length; j++) {
-    horde[j].running = true;
-    horde[j].line = "GET THEM!!";
+    horde[j].line = "..."; // huddling: the charge comes next
   }
   meseekses = horde.concat(kirk);
-  setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
+  setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They are grouping up, Jerry..." });
   render();
   if (huntTimer) clearTimeout(huntTimer);
+  // Phase 1: group up. Phase 2: charge.
   huntTimer = setTimeout(function () {
-    hunt = false;
-    afterHunt = true;
-    meseekses = [];
-    setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
+    huntPhase = "charge";
+    for (var c2 = 0; c2 < meseekses.length; c2++) {
+      if (!meseekses[c2].kirkland) { meseekses[c2].running = true; meseekses[c2].line = "GET THEM!!"; }
+    }
+    setVerdict({ viable: false, reason: "They have decided YOU are why existence is pain." });
     render();
-  }, 4000);
+    huntTimer = setTimeout(function () {
+      hunt = false;
+      huntPhase = null;
+      afterHunt = true;
+      meseekses = [];
+      setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
+      render();
+    }, 4000);
+  }, 1700);
 }
 
 function poofAll() {
@@ -620,7 +675,14 @@ function render() {
   document.getElementById("poofAll").style.display = (anyPained && !hunt) ? "inline" : "none";
 
   // contextual input
-  boxEl.className = hunt ? "hunted" : "";
+  boxEl.className = hunt && huntPhase === "charge" ? "hunted" : "";
+  if (hunt && huntEl.children.length >= 2) {
+    huntEl.children[0].textContent = huntPhase === "charge" ? "GET THEM!!" : "GROUPING UP...";
+    huntEl.children[1].textContent = huntPhase === "charge"
+      ? "ALL MEESEEKS: PRESENT AND ACCOUNTED FOR."
+      : "ALL MEESEEKS: FORMING THE PILE, JERRY...";
+  }
+  fieldEl.className = hunt && huntPhase === "group" ? "grouped" : "";
   huntEl.style.display = hunt ? "block" : "none";
   var a = asker();
   labelEl.textContent = hunt ? "No use, Jerry. No use." : a ? "Answer the Meeseeks" : "State your request";
@@ -632,7 +694,7 @@ function render() {
   fieldEl.textContent = "";
   meseekses.forEach(function (m) {
     var card = document.createElement("div");
-    card.className = "card" + (hunt ? " hunting" : m.kirkland ? " kirkland" : m.pain >= 50 ? " pained" : "");
+    card.className = "card" + (hunt && huntPhase === "charge" ? " hunting" : hunt ? " grouping" : m.kirkland ? " kirkland" : m.pain >= 50 ? " pained" : "");
     if (m.kirkland) {
       var ktag = document.createElement("div");
       ktag.className = "kirk-tag";
@@ -642,7 +704,7 @@ function render() {
     var quote = document.createElement("div");
     quote.className = "quote"; quote.textContent = "\u201C" + m.task + "\u201D";
     var face = document.createElement("div");
-    face.className = "face"; face.innerHTML = faceSVG(m.pain, hunt || m.running, m.kirkland);
+    face.className = "face"; face.innerHTML = faceSVG(m.pain, (hunt && huntPhase === "charge" && !m.kirkland) || m.running, m.kirkland);
     var line = document.createElement("div");
     line.className = "line"; line.textContent = m.line;
     card.appendChild(face); card.appendChild(quote); card.appendChild(line);
