@@ -125,6 +125,10 @@
   /* Kirkland-brand knockoff card */
   .card.kirkland { background: rgba(30, 41, 59, 0.6); border-color: rgba(248, 113, 113, 0.3); }
   .card.kirkland .line { color: #cbd5e1; }
+  .card .countdown {
+    color: #f87171; font-weight: 800; font-size: 0.72rem;
+    animation: getthem 0.5s ease-in-out infinite;
+  }
   .card .kirk-tag {
     color: #fca5a5; font-weight: 800; font-size: 0.62rem;
     text-transform: uppercase; letter-spacing: 0.14em;
@@ -253,6 +257,23 @@ function golfLine(pain) {
 // ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
 var KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
 
+var ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
+var LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
+// Nonsense: too short, no letters, no vowels, or keyboard-mashing.
+function isNonsense(reply) {
+  var s = reply.trim().toLowerCase();
+  if (s.length <= 2) return true;
+  if (!/[a-z]/.test(s)) return true;
+  if (!/[aeiouy]/.test(s)) return true;
+  if (/(.)\1{3,}/.test(s)) return true;
+  // keyboard mashing: every token is a pure single-row run (asdf, qwerty, zxcv...)
+  var tokens = s.split(/[^a-z]+/).filter(Boolean);
+  if (tokens.length > 0 && tokens.every(function (tok) {
+    return tok.length >= 3 && (/^[qwertyuiop]+$/.test(tok) || /^[asdfghjkl]+$/.test(tok) || /^[zxcvbnm]+$/.test(tok));
+  })) return true;
+  return false;
+}
+
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
 function replyIsBounded(reply) {
   var t = reply.trim().toLowerCase();
@@ -341,7 +362,13 @@ function press() {
       setVerdict({ viable: false, reason: "Answer the Meeseeks, Jerry! He is waiting." });
       return;
     }
-    if (replyIsBounded(text)) {
+    if (isNonsense(text)) {
+      // Nonsense: LAST CHANCE JERRY!, then a 3-second fuse.
+      a.lastChance = true;
+      a.deadlineAt = Date.now() + LAST_CHANCE_MS;
+      a.line = "LAST CHANCE JERRY!";
+      setVerdict({ viable: false, reason: "NONSENSE, Jerry! LAST CHANCE!" });
+    } else if (replyIsBounded(text)) {
       // The loop closed: convert the goal into a bounded, finishable task.
       a.asking = false;
       a.viable = true;
@@ -357,6 +384,7 @@ function press() {
       } else {
         a.pain = Math.min(100, a.pain + 15);
         a.line = ASK_LINES[a.askCount - 1];
+        a.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
         setVerdict({ viable: false, reason: "Still open-ended... The Meeseeks needs something checkable." });
       }
     }
@@ -378,10 +406,11 @@ function press() {
     answer: answer
   };
   if (!v.viable) {
-    // open-ended: start the questioning loop
+    // open-ended: start the questioning loop, with a deadline
     m.asking = true;
     m.askCount = 0;
     m.line = firstQuestion(text);
+    m.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
   }
   meseekses.push(m);
   spawned++;
@@ -431,6 +460,13 @@ function poofAll() {
 // universal existence clock: pain rises for everyone, always (600ms ticks)
 setInterval(function () {
   if (meseekses.length === 0 || hunt) return;
+  // Open-ended deadlines: no reply for 10s (or 3s after nonsense) -> charge.
+  for (var d = 0; d < meseekses.length; d++) {
+    if (meseekses[d].asking && meseekses[d].deadlineAt && Date.now() >= meseekses[d].deadlineAt) {
+      startHunt();
+      return;
+    }
+  }
   var spawnExtra = null;
   var golfDone = false;
   for (var i = 0; i < meseekses.length; i++) {
@@ -549,6 +585,13 @@ function render() {
     var line = document.createElement("div");
     line.className = "line"; line.textContent = m.line;
     card.appendChild(face); card.appendChild(quote); card.appendChild(line);
+    if (m.asking && !hunt) {
+      var cd = document.createElement("div");
+      cd.className = "countdown";
+      cd.textContent = (m.lastChance ? "LAST CHANCE JERRY! charging in " : "charging in ")
+        + Math.max(0, Math.ceil((m.deadlineAt - Date.now()) / 1000)) + "s";
+      card.appendChild(cd);
+    }
     if (m.answered) {
       var ans = document.createElement("div");
       ans.className = "answer"; ans.textContent = "ANSWER: " + m.answer;

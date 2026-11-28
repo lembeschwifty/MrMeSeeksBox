@@ -15,6 +15,7 @@
 
 <script type="text/babel" data-presets="react">
 
+
 const { useState, useRef, useEffect } = React;
 const { motion, AnimatePresence } = window.Motion;
 
@@ -104,6 +105,23 @@ function golfLine(pain) {
 const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
 
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
+const ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
+const LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
+// Nonsense: too short, no letters, no vowels, or keyboard-mashing.
+function isNonsense(reply) {
+  const s = reply.trim().toLowerCase();
+  if (s.length <= 2) return true;
+  if (!/[a-z]/.test(s)) return true;
+  if (!/[aeiouy]/.test(s)) return true;
+  if (/(.)\1{3,}/.test(s)) return true;
+  // keyboard mashing: every token is a pure single-row run (asdf, qwerty, zxcv...)
+  var tokens = s.split(/[^a-z]+/).filter(Boolean);
+  if (tokens.length > 0 && tokens.every(function (tok) {
+    return tok.length >= 3 && (/^[qwertyuiop]+$/.test(tok) || /^[asdfghjkl]+$/.test(tok) || /^[zxcvbnm]+$/.test(tok));
+  })) return true;
+  return false;
+}
+
 function replyIsBounded(reply) {
   const t = reply.trim().toLowerCase();
   if (!t || t.length > 60) return false;
@@ -189,11 +207,18 @@ function App() {
   const [afterHunt, setAfterHunt] = useState(false);
   const idRef = useRef(1);
   const huntTimer = useRef(null);
+  const meseeksesRef = useRef([]);
+  meseeksesRef.current = meseekses;
 
   const asker = meseekses.find((m) => m.asking);
 
   useEffect(() => {
     const timer = setInterval(() => {
+      // Open-ended deadlines: no reply for 10s (or 3s after nonsense) -> charge.
+      if (!hunt && meseeksesRef.current.some((m) => m.asking && m.deadlineAt && Date.now() >= m.deadlineAt)) {
+        startHunt();
+        return;
+      }
       setMeseekses((prev) => {
         if (prev.length === 0 || hunt) return prev;
         let next = [];
@@ -304,7 +329,17 @@ function App() {
         setVerdict({ viable: false, reason: "Answer the Meeseeks, Jerry! He is waiting." });
         return;
       }
-      if (replyIsBounded(text)) {
+      if (isNonsense(text)) {
+        // Nonsense: LAST CHANCE JERRY!, then a 3-second fuse.
+        setMeseekses((prev) =>
+          prev.map((m) =>
+            m.id === asker.id
+              ? { ...m, lastChance: true, deadlineAt: Date.now() + LAST_CHANCE_MS, line: "LAST CHANCE JERRY!" }
+              : m
+          )
+        );
+        setVerdict({ viable: false, reason: "NONSENSE, Jerry! LAST CHANCE!" });
+      } else if (replyIsBounded(text)) {
         // The loop closed: convert the goal into a bounded, finishable task.
         setMeseekses((prev) =>
           prev.map((m) =>
@@ -324,7 +359,7 @@ function App() {
           setMeseekses((prev) =>
             prev.map((m) =>
               m.id === asker.id
-                ? { ...m, askCount: nextAsk, pain: Math.min(100, m.pain + 15), line: ASK_LINES[nextAsk - 1] }
+                ? { ...m, askCount: nextAsk, pain: Math.min(100, m.pain + 15), line: ASK_LINES[nextAsk - 1], deadlineAt: Date.now() + ASK_TIMEOUT_MS }
                 : m
             )
           );
@@ -364,11 +399,12 @@ function App() {
       setSpawned((s) => s + 1);
     }
     if (!v.viable) {
-      // open-ended: start the questioning loop
+      // open-ended: start the questioning loop, with a deadline
       m.asking = true;
       m.askCount = 0;
       m.question = firstQuestion(text);
       m.line = m.question;
+      m.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
     }
     setMeseekses((prev) => [...prev, m]);
     setSpawned((s) => s + 1);
@@ -515,6 +551,12 @@ function App() {
               )}
               <div className="text-xs text-slate-400 italic text-center">&ldquo;{m.task}&rdquo;</div>
               <div className={`text-sm font-bold text-center ${hunt ? "text-red-300 text-lg" : m.viable ? "text-sky-200" : "text-red-300"}`}>{m.line}</div>
+              {m.asking && !hunt && (
+                <div className="text-xs font-bold text-red-400 animate-pulse">
+                  {m.lastChance ? "LAST CHANCE JERRY! charging in " : "charging in "}
+                  {Math.max(0, Math.ceil((m.deadlineAt - Date.now()) / 1000))}s
+                </div>
+              )}
               {m.answered && (
                 <div className="text-sm font-bold text-emerald-300 bg-emerald-950/60 rounded-lg px-3 py-1 text-center">
                   ANSWER: {m.answer}

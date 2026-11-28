@@ -7,6 +7,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- **Charge timer for open-ended goals**: a questioning Meeseeks now counts
+  down ("charging in 10s") and charges at the user after 10 seconds of
+  silence. Nonsensical replies (gibberish, keyboard mashing) shorten the
+  fuse to 3 seconds with "LAST CHANCE JERRY!" before the charge. Sensible
+  but vague replies still escalate as before.
 - **Lore-accurate golf request**: "take two strokes off my golf game" now plays out
   the canon arc: confident start ("square your shoulders, Jerry!"), mounting
   desperation, helper Meeseeks piling up, and a group celebration-poof when the
