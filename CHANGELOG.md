@@ -35,6 +35,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   prose, story-first; tables and dense spec formatting replaced with short
   sections in everyday language.
 
+### Added
+- GitHub Pages site: a workflow now publishes the web app to
+  https://lembeschwifty.github.io/MrMeSeeksBox/ on every push to main.
+
 ### Removed
 - Dropped the demo GIF animation pipeline (`demo/` folder) from the repo; the
   Demo GIF Studio now lives in its own repository.
