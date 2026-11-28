@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mr Meeseeks Box</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect } = React;
+const { motion, AnimatePresence } = window.Motion;
+
+// ---- Classifier (prototype rules, mirrors the Python engine) ----
+const OPEN_ENDED = [
+  /\bbe (happy|happier|popular|famous|rich|successful|smarter|confident|better|loved|cool)\b/i,
+  /\bbecome\b/i,
+  /\bmake me\b/i,
+  /\bmake (myself )?(happy|popular|rich|famous|successful)\b/i,
+  /\bget (rich|famous|popular|smarter)\b/i,
+  /\b(improve|better) (myself|my life)\b/i,
+  /\bforever\b/i,
+  /\balways\b/i,
+  /\bkeep (me )?(happy|motivated|focused)\b/i,
+];
+function classify(task) {
+  const t = task.trim().toLowerCase();
+  if (!t) return { viable: false, reason: "State a task for the Meeseeks." };
+  if (t.length > 80) return { viable: false, reason: "Too big. Keep it small and one-shot." };
+  for (const re of OPEN_ENDED) {
+    if (re.test(t)) return { viable: false, reason: "That's an open-ended goal, not a task. Existence is pain!" };
+  }
+  return { viable: true, reason: "Caaan do!" };
+}
+
+const HAPPY_LINES = [
+  "I'm Mr. Meeseeks! Look at me!",
+  "Caaan do!",
+  " completing your task, Jerry.",
+  "Oooh yeah! Caaan do!",
+];
+const PAIN_LINES = [
+  "I'm Mr. Meeseeks! Look at me!",
+  "Caaan do... this is harder than it sounds...",
+  "Existence is pain to a Meeseeks, Jerry!",
+  "And I just wanna die?!",
+  "WE'RE GOING TO BE HERE FOREVER!",
+];
+
+function MeeseeksFace({ pain }) {
+  // Canon: powder-blue, bulbous head, beady black eyes, orange hair patch,
+  // elongated narrow limbs. Pain -> dishevelled: hair on end, wild eyes.
+  const pained = pain > 0;
+  const wild = pain >= 50;
+  return (
+    <svg viewBox="0 0 90 120" className="w-[72px] h-24 shrink-0">
+      <g stroke="#7fd4ff" strokeWidth="5" strokeLinecap="round">
+        <path d="M38 62 L26 96" />
+        <path d="M52 62 L64 96" />
+        <path d="M40 82 L36 116" />
+        <path d="M50 82 L54 116" />
+      </g>
+      <ellipse cx="45" cy="66" rx="12" ry="15" fill="#8fdcff" />
+      <circle cx="45" cy="30" r="22" fill="#a8e4ff" />
+      <g fill="#f28c28">
+        {wild ? (
+          <React.Fragment>
+            <ellipse cx="45" cy="5" rx="7" ry="6" />
+            <ellipse cx="34" cy="8" rx="4" ry="5" />
+            <ellipse cx="56" cy="8" rx="4" ry="5" />
+          </React.Fragment>
+        ) : (
+          <ellipse cx="45" cy="9" rx="8" ry="4" />
+        )}
+      </g>
+      <circle cx="37" cy="28" r={wild ? 4.2 : 3.2} fill="#0b1f2b" />
+      <circle cx="53" cy="28" r={wild ? 4.2 : 3.2} fill="#0b1f2b" />
+      {wild && (
+        <React.Fragment>
+          <circle cx="35.8" cy="26.8" r="1.2" fill="#fff" />
+          <circle cx="54.2" cy="26.8" r="1.2" fill="#fff" />
+        </React.Fragment>
+      )}
+      {pained ? (
+        <path d={pain >= 80 ? "M36 42 q9 -6 18 0" : "M37 41 q8 5 16 0"} stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      ) : (
+        <path d="M37 38 q8 7 16 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      )}
+    </svg>
+  );
+}
+
+function App() {
+  const [task, setTask] = useState("");
+  const [verdict, setVerdict] = useState(null);
+  const [meseekses, setMeseekses] = useState([]);
+  const [spawned, setSpawned] = useState(0);
+  const [relieved, setRelieved] = useState(0);
+  const idRef = useRef(1);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMeseekses((prev) => {
+        if (prev.length === 0) return prev;
+        const next = [];
+        let newPained = null;
+        for (const m of prev) {
+          // Universal existence clock: pain rises for everyone, always.
+          const pain = Math.min(100, m.pain + 5);
+          if (m.viable) {
+            // Longer tasks take longer; if existence outpaces progress, the
+            // Meeseeks gets dishevelled even on a viable task (canon behavior).
+            const rate = Math.max(6, 14 - m.task.length / 8);
+            const p = Math.min(100, m.progress + rate);
+            const lineIdx = p >= 100 ? 3 : Math.min(2, Math.floor(p / 35));
+            if (p >= 100) {
+              setRelieved((r) => r + 1); // poof: relief of existence
+            } else {
+              next.push({ ...m, progress: p, pain, line: HAPPY_LINES[lineIdx], lineIdx });
+            }
+          } else {
+            const lineIdx = Math.min(4, Math.floor(pain / 22));
+            next.push({ ...m, pain, line: PAIN_LINES[lineIdx], lineIdx });
+            if (pain >= 100 && prev.length < 8 && Math.random() < 0.15) {
+              newPained = { id: idRef.current++, task: m.task, viable: false, progress: 0, pain: 60, line: PAIN_LINES[2], lineIdx: 2 };
+              setSpawned((s) => s + 1);
+            }
+          }
+        }
+        if (newPained) next.push(newPained);
+        return next;
+      });
+    }, 600);
+    return () => clearInterval(timer);
+  }, []);
+
+  const press = () => {
+    const v = classify(task);
+    setVerdict(v);
+    if (!task.trim()) return;
+    const m = {
+      id: idRef.current++,
+      task: task.trim(),
+      viable: v.viable,
+      progress: 0,
+      pain: 0,
+      line: "I'm Mr. Meeseeks! Look at me!",
+      lineIdx: 0,
+    };
+    setMeseekses((prev) => [...prev, m]);
+    setSpawned((s) => s + 1);
+    setTask("");
+  };
+
+  const poofAll = () => {
+    setRelieved((r) => r + meseekses.length);
+    setMeseekses([]);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-slate-100 p-6 flex flex-col items-center gap-6">
+      <style>{`@keyframes wiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }`}</style>
+      <header className="text-center">
+        <h1 className="text-3xl font-black tracking-tight text-sky-300">MR MEESEEKS BOX</h1>
+        <p className="text-slate-400 text-sm mt-1">Make your request, Jerry. Bounded tasks only. Existence is pain.</p>
+      </header>
+
+      {/* The Box */}
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="relative rounded-3xl bg-gradient-to-b from-sky-400 to-sky-700 border-4 border-sky-300/40 shadow-[0_0_60px_rgba(56,189,248,0.35)] px-8 py-7 flex flex-col items-center gap-4 w-full max-w-lg"
+      >
+        <div className="absolute inset-x-6 top-2 h-3 rounded-full bg-white/20 blur-sm" />
+        <div className="flex items-center gap-4 w-full">
+          <div className="flex-1">
+            <label htmlFor="task" className="block text-xs font-bold text-sky-950/80 uppercase tracking-widest mb-1">
+              State your request
+            </label>
+            <input
+              id="task"
+              value={task}
+              onChange={(e) => setTask(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && press()}
+              placeholder="e.g. name the three Stooges"
+              className="w-full rounded-xl px-4 py-2.5 bg-sky-950/80 text-sky-100 placeholder:text-sky-400/60 border border-sky-300/30 focus:outline-none focus:ring-2 focus:ring-sky-200"
+            />
+          </div>
+        </div>
+        <motion.button
+          whileTap={{ scale: 0.94 }}
+          whileHover={{ scale: 1.03 }}
+          onClick={press}
+          className="rounded-full bg-gradient-to-b from-sky-200 to-sky-400 text-sky-950 font-black uppercase tracking-widest text-lg px-10 py-3 border-b-4 border-sky-800 shadow-lg"
+        >
+          Press me
+        </motion.button>
+        {verdict && (
+          <div className={`text-sm font-semibold ${verdict.viable ? "text-sky-950/90" : "text-red-900 bg-red-200/80 rounded-lg px-3 py-1"}`}>
+            {verdict.reason}
+          </div>
+        )}
+      </motion.div>
+
+      {/* Counters */}
+      <div className="flex gap-6 text-sm text-slate-400">
+        <span>Spawned: <b className="text-sky-300">{spawned}</b></span>
+        <span>Relieved: <b className="text-emerald-300">{relieved}</b></span>
+        <span>Alive: <b className={meseekses.some((m) => !m.viable) ? "text-red-400" : "text-sky-300"}>{meseekses.length}</b></span>
+        {meseekses.some((m) => !m.viable) && (
+          <button onClick={poofAll} className="font-bold text-red-300 hover:text-red-200 underline underline-offset-2">
+            POOF THEM ALL
+          </button>
+        )}
+      </div>
+
+      {/* Meeseeks field */}
+      <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <AnimatePresence>
+          {meseekses.map((m) => (
+            <motion.div
+              key={m.id}
+              layout
+              initial={{ scale: 0.3, opacity: 0, y: -30 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0, opacity: 0, rotate: 10 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${
+                m.pain >= 50 ? "bg-red-950/50 border-red-400/40" : "bg-sky-950/60 border-sky-400/30"
+              }`}
+            >
+              <div className={m.pain >= 50 && m.viable ? "animate-[wiggle_0.6s_ease-in-out_infinite]" : m.pain >= 50 ? "animate-[wiggle_0.4s_ease-in-out_infinite]" : ""}>
+                <MeeseeksFace pain={m.pain} />
+              </div>
+              <div className="text-xs text-slate-400 italic text-center">&ldquo;{m.task}&rdquo;</div>
+              <div className={`text-sm font-bold text-center ${m.viable ? "text-sky-200" : "text-red-300"}`}>{m.line}</div>
+              <div className="w-full">
+                <div className="text-[10px] uppercase tracking-widest text-red-400/80 text-center mb-1">Existence is pain</div>
+                <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-amber-400 to-red-500 transition-all duration-500" style={{ width: `${m.pain}%` }} />
+                </div>
+              </div>
+              {m.viable && (
+                <div className="w-full">
+                  <div className="text-[10px] uppercase tracking-widest text-sky-400/80 text-center mb-1">Task</div>
+                  <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-500" style={{ width: `${m.progress}%` }} />
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      <footer className="text-xs text-slate-500 text-center max-w-lg">
+        Prototype. Every Meeseeks feels pain just by existing; completing the task is the only relief. Bounded tasks finish fast enough that existence barely stings. Open-ended goals can never be completed: the pain never stops and the pile grows. Existence is pain for a Meeseeks, Jerry.
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
