@@ -658,7 +658,7 @@ function App() {
               }`}
             >
               <div className={hunt ? "meeks-run" : m.pain >= 50 && m.viable ? "animate-[wiggle_0.6s_ease-in-out_infinite]" : m.pain >= 50 ? "animate-[wiggle_0.4s_ease-in-out_infinite]" : ""}>
-                <MeeseeksFace pain={m.pain} running={hunt || m.running} kirkland={m.kirkland} />
+                <MeeseeksFace pain={m.pain} running={(hunt && huntPhase === "charge") || m.running} kirkland={m.kirkland} />
               </div>
               {m.kirkland && (
                 <div className="text-[10px] uppercase tracking-widest text-red-300 font-bold">Kirkland Signature Meeseeks</div>
