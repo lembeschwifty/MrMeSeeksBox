@@ -1,4 +1,4 @@
-# Publishes the Mr Meeseeks Box web app to GitHub Pages on every push to main.
+# Publishes the Mr Meeseeks Box web app (retrigger deploy) to GitHub Pages on every push to main.
 # Pages source must be set to GitHub Actions (repo Settings -> Pages).
 #
 # The React build is made fully self-contained at deploy time: the libraries
