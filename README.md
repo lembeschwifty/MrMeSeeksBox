@@ -20,7 +20,7 @@ This first release (v0.1.0) is a **simulation**: both the app and the command-li
 
 You don't need to install anything. The only requirement is Python 3 (for the command-line tool and the demo GIF), and any modern browser for the app.
 
-**The app:** open `app/index.html` in a browser. Type a request, press the button, and watch him go. (It loads React and Tailwind from a CDN, so it needs an internet connection on first load.)
+**The app:** open `app/index.html` in a browser — a double-click is all it takes. It is a single file with zero dependencies (no CDNs, no build step), so it runs offline straight from the folder you downloaded.
 
 **The command line:**
 

@@ -34,3 +34,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 - **Human-readable README** (owner's request, Nov 28 2026): rewritten as plain
   prose, story-first; tables and dense spec formatting replaced with short
   sections in everyday language.
+
+### Fixed
+- **Runs locally offline**: the web app no longer depends on CDN-hosted React,
+  Tailwind, Babel or framer-motion. `app/index.html` is now a single,
+  dependency-free HTML/CSS/JS file, so a copy downloaded from GitHub runs
+  locally just by double-clicking it. Previously the page rendered blank
+  whenever any CDN script failed to load.
