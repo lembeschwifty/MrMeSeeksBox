@@ -23,3 +23,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   decoder convention (widen at `(1 << size) + 1` on the encoder side) after an
   independent-decoder cross-check (omggif) caught a bug that our own
   round-trip verification had missed.
+
+## [Unreleased]
+
+### Changed
+- **Human-readable output** (owner's request, Nov 28 2026): the CLI now narrates
+  the Meeseeks lifecycle in plain sentences ("You press the button and say...",
+  "He is 45% done, still feeling fine.") instead of bracketed log lines
+  ("[Meeseeks #1] Completing your task, Jerry... (45%)").
+- **Human-readable README** (owner's request, Nov 28 2026): rewritten as plain
+  prose, story-first; tables and dense spec formatting replaced with short
+  sections in everyday language.

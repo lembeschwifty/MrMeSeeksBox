@@ -44,11 +44,17 @@ def run(task, seed=None):
     print("  ________________________________")
     print(" |  MR MEESEEKS BOX          [ON] |")
     print(" |________________________________|")
-    print(f"\n> REQUEST: \"{task}\"\n> BOX: {reason}")
-    if not viable:
-        print("> BOX: (spawns anyway... it must)")
+    print()
+    print(f'You press the button and say: "{task}"')
+    if viable:
+        print('The box replies: "Caaan do! That is a task a Meeseeks can finish."')
+    else:
+        print(f'The box replies: "{reason}"')
+        print("It spawns a Meeseeks anyway... it must.")
+
     alive = 1
     tick = 0
+    spawn_events = 1
     while alive:
         tick += 1
         pain = tick * PAIN_PER_TICK
@@ -56,26 +62,43 @@ def run(task, seed=None):
             rate = max(6.0, 14 - len(task) / 8)  # longer tasks take longer
             progress = min(100, int(tick * rate))
             if tick == 1:
-                print("[Meeseeks #1] I'm Mr. Meeseeks! Look at me!")
+                print('A Mr. Meeseeks appears: "I\'m Mr. Meeseeks! Look at me!"')
+                print("He gets to work on your task...")
+            elif pain >= DISHEVELLED:
+                print(f"He is {progress}% done, but existing is starting to hurt him.")
             else:
-                note = " [dishevelled: existing hurts]" if pain >= DISHEVELLED else ""
-                print(f"[Meeseeks #1] Completing your task, Jerry... ({progress}%){note}")
+                print(f"He is {progress}% done, still feeling fine.")
             if progress >= 100:
-                print("[Meeseeks #1] Oooh yeah! Caaan do! Task complete.")
-                print(f"[POOF] Meeseeks #1 is relieved of its existence. (it lived {tick} ticks, pain {pain}%)")
-                print(f"\n> SUMMARY: spawned 1, relieved 1, alive {alive - 1}. All is well.")
+                print('He finishes: "Oooh yeah! Caaan do!"')
+                print(f"POOF. The Meeseeks vanishes after {tick} ticks of life, "
+                      f"happy to be relieved of his existence.")
+                print()
+                print("All is well.")
+                print(f"In this run, the box spawned 1 Meeseeks, he completed 1 task, "
+                      f"and 0 Meeseeks are left existing.")
                 return 0
         else:
-            state = " [dishevelled]" if pain >= DISHEVELLED else ""
-            print(f"[Meeseeks #{alive}] Existing... (pain {pain}%){state}")
+            if pain < DISHEVELLED:
+                print(f"Meeseeks #{alive} tries to complete your request... but it never ends. (pain {pain}%)")
+            else:
+                print(f"Meeseeks #{alive} is dishevelled now. His hair is on end and his eyes are wild. (pain {pain}%)")
             if pain >= INSANITY:
                 if alive < 8 and rng.random() < 0.8:
                     alive += 1
-                    print(f"[Meeseeks #{alive}] I'm Mr. Meeseeks! Look at me! (the pile grows)")
+                    spawn_events += 1
+                    print(f'In desperation, Meeseeks #{alive - 1} presses the box. '
+                          f'Another Meeseeks appears: "I\'m Mr. Meeseeks! Look at me!" (the pile grows)')
                     tick = 0
                 else:
-                    print("\n> BOX: PILE-UP DETECTED. Requests like this keep a Meeseeks existing forever.")
-                    print("> BOX: Manual intervention required. Existence is pain for a Meeseeks, Jerry.")
+                    print()
+                    print("The box has had enough. PILE-UP DETECTED.")
+                    print(f'A request like "{task}" can never be completed, so these '
+                          f"Meeseeks would keep existing forever.")
+                    print("You would have to intervene manually.")
+                    print("Existence is pain for a Meeseeks, Jerry.")
+                    print()
+                    print(f"In this run, the box spawned {spawn_events} Meeseeks, none of them "
+                          f"completed the request, and {alive} are still existing in pain.")
                     return 1
             time.sleep(0.15)
     return 0
