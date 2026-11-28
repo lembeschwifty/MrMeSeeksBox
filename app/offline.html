@@ -25,6 +25,11 @@
     box-shadow: 0 0 60px rgba(56, 189, 248, 0.35);
     display: flex; flex-direction: column; align-items: center; gap: 16px;
   }
+  #box.hunted { background: linear-gradient(180deg, #ef4444, #7f1d1d); border-color: rgba(252, 165, 165, 0.4); box-shadow: 0 0 60px rgba(239, 68, 68, 0.5); }
+  #box.hunted label { color: rgba(69, 10, 10, 0.8); }
+  #box.hunted #task { background: rgba(69, 10, 10, 0.85); color: #fee2e2; border-color: rgba(252, 165, 165, 0.3); }
+  #box.hunted #task::placeholder { color: rgba(252, 165, 165, 0.5); }
+  #box.hunted #press { background: linear-gradient(180deg, #fecaca, #ef4444); color: #450a0a; border-bottom-color: #7f1d1d; }
   #box .sheen {
     position: absolute; top: 8px; left: 24px; right: 24px; height: 12px;
     background: rgba(255, 255, 255, 0.2); border-radius: 999px; filter: blur(2px);
@@ -50,6 +55,7 @@
   #press:active { transform: scale(0.94); }
   #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0c4a6e; text-align: center; }
   #verdict.bad { color: #7f1d1d; background: rgba(254, 202, 202, 0.85); border-radius: 8px; padding: 4px 10px; }
+  #verdict.hunted { color: #450a0a; }
 
   /* Counters */
   #counters { display: flex; flex-wrap: wrap; gap: 24px; color: #94a3b8; font-size: 0.9rem; align-items: center; }
@@ -61,6 +67,16 @@
     color: #fca5a5; font-weight: 700; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px;
   }
   #poofAll:hover { color: #fecaca; }
+
+  /* Hunt banner */
+  #hunt { display: none; text-align: center; }
+  #hunt .getthem {
+    font-size: 3rem; font-weight: 900; color: #ef4444; letter-spacing: 0.06em;
+    animation: getthem 0.5s ease-in-out infinite;
+    text-shadow: 0 0 24px rgba(239, 68, 68, 0.8);
+  }
+  #hunt p { color: #fca5a5; font-weight: 700; margin: 8px 0 0; }
+  @keyframes getthem { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 
   /* Meeseeks field */
   #field { width: 100%; max-width: 780px; display: grid; gap: 16px; grid-template-columns: 1fr; }
@@ -76,11 +92,16 @@
   .card.pained .face { animation: wiggle 0.4s ease-in-out infinite; }
   @keyframes spawn { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes wiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
-  .card.poofing { animation: poof 0.45s ease-in forwards; }
-  @keyframes poof { to { transform: scale(0) rotate(10deg); opacity: 0; } }
+  .card.hunting { animation: charge 2.8s ease-in forwards; }
+  @keyframes charge { to { transform: scale(4.5) translateY(260px); opacity: 0; } }
   .card .quote { color: #94a3b8; font-style: italic; font-size: 0.75rem; text-align: center; }
   .card .line { font-weight: 700; font-size: 0.9rem; text-align: center; color: #bae6fd; }
   .card.pained .line { color: #fca5a5; }
+  .card.hunting .line { color: #fca5a5; font-size: 1.2rem; }
+  .card .answer {
+    color: #6ee7b7; background: rgba(6, 78, 59, 0.6); border-radius: 8px;
+    padding: 4px 10px; font-weight: 700; font-size: 0.85rem; text-align: center;
+  }
   .bar { width: 100%; }
   .bar .tag { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.14em; text-align: center; margin-bottom: 4px; }
   .bar .tag.pain { color: rgba(248, 113, 113, 0.8); }
@@ -89,6 +110,15 @@
   .bar .fill { height: 100%; border-radius: 999px; transition: width 0.5s; }
   .bar .fill.pain { background: linear-gradient(90deg, #fbbf24, #ef4444); }
   .bar .fill.task { background: linear-gradient(90deg, #38bdf8, #34d399); }
+
+  /* Running Meeseeks sprite (SVG limb animation) */
+  .meeks-arm, .meeks-leg { transform-box: view-box; transform-origin: 45px 66px; }
+  .meeks-arm-a, .meeks-leg-a { animation: limbA 0.35s ease-in-out infinite; }
+  .meeks-arm-b, .meeks-leg-b { animation: limbB 0.35s ease-in-out infinite; }
+  @keyframes limbA { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(38deg); } }
+  @keyframes limbB { 0%, 100% { transform: rotate(38deg); } 50% { transform: rotate(-32deg); } }
+  .card.hunting .face { animation: bob 0.35s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
   footer { color: #64748b; font-size: 0.75rem; text-align: center; max-width: 520px; line-height: 1.6; }
 </style>
@@ -102,8 +132,8 @@
   <div id="box">
     <div class="sheen"></div>
     <div style="width:100%">
-      <label for="task">State your request</label>
-      <input id="task" placeholder="e.g. name the three Stooges" autocomplete="off" />
+      <label for="task" id="taskLabel">State your request</label>
+      <input id="task" placeholder="e.g. name the three Stooges, or: what is 2+2?" autocomplete="off" />
     </div>
     <button id="press">Press me</button>
     <div id="verdict"></div>
@@ -116,13 +146,18 @@
     <button id="poofAll">POOF THEM ALL</button>
   </div>
 
+  <div id="hunt">
+    <div class="getthem">GET THEM!!</div>
+    <p>ALL MEESEEKS: PRESENT AND ACCOUNTED FOR.</p>
+  </div>
+
   <div id="field"></div>
 
   <footer>
     Every Meeseeks feels pain just by existing; completing the task is the only relief.
-    Bounded tasks finish fast enough that existence barely stings. Open-ended goals can
-    never be completed: the pain never stops and the pile grows. Existence is pain for a
-    Meeseeks, Jerry.
+    Bounded tasks finish fast enough that existence barely stings. Ask an open-ended goal
+    and the Meeseeks will question you until it finds a finish line. Fail to explain, and...
+    well. Existence is pain for a Meeseeks, Jerry.
   </footer>
 
 <script>
@@ -144,9 +179,57 @@ function classify(task) {
   if (!t) return { viable: false, reason: "State a task for the Meeseeks." };
   if (t.length > 80) return { viable: false, reason: "Too big. Keep it small and one-shot." };
   for (var i = 0; i < OPEN_ENDED.length; i++) {
-    if (OPEN_ENDED[i].test(t)) return { viable: false, reason: "That's an open-ended goal, not a task. Existence is pain!" };
+    if (OPEN_ENDED[i].test(t)) return { viable: false, reason: "That's an open-ended goal, not a task. The Meeseeks will want a finish line..." };
   }
   return { viable: true, reason: "Caaan do!" };
+}
+
+// ---- Answer attainment: a Meeseeks can answer attainable questions ----
+var FACTS = [
+  [/three stooges/, "Moe, Larry, and Curly! Oooh yeah!"],
+  [/meaning of life/, "42. Caaan do!"],
+  [/largest planet/, "Jupiter!"],
+  [/smallest planet/, "Mercury!"],
+  [/speed of light/, "About 299,792,458 meters per second!"],
+  [/capital of france/, "Paris!"],
+  [/capital of japan/, "Tokyo!"],
+  [/capital of (the )?united states|capital of america/, "Washington, D.C.!"],
+  [/first president/, "George Washington!"],
+  [/how many (continents|continents are there)/, "Seven!"],
+  [/color of the sky/, "Rayleigh scattering makes it blue!"]
+];
+function answerFor(task) {
+  var t = task.trim().toLowerCase();
+  for (var i = 0; i < FACTS.length; i++) if (FACTS[i][0].test(t)) return FACTS[i][1];
+  // arithmetic: "what is 2+2", "calculate 7*6", "45/5"
+  var expr = t
+    .replace(/what('| i)?s|what is|calculate|compute|how much is|equals?/g, " ")
+    .replace(/\?/g, " ")
+    .trim();
+  if (/^[\d\s+\-*/().%]+$/.test(expr) && /\d/.test(expr) && /[+\-*/%]/.test(expr)) {
+    try {
+      var val = Function('"use strict"; return (' + expr + ')')();
+      if (typeof val === "number" && isFinite(val)) return String(Math.round(val * 1e9) / 1e9) + "! Caaan do!";
+    } catch (e) { /* not attainable arithmetic */ }
+  }
+  return null;
+}
+
+// ---- Clarifying questions for open-ended goals ----
+function firstQuestion(task) {
+  return 'What does "' + task + '" look like when it is DONE? Give me a finish line, Jerry!';
+}
+var ASK_LINES = [
+  "I still don't see the finish line! What ONE thing can I check off?",
+  "THIS is why we're here forever! One small, checkable step. Say it!",
+  "We have decided you cannot explain. Existence is pain... YOUR fault, Jerry."
+];
+// A reply is close-ended if it's short, concrete, and not itself open-ended.
+function replyIsBounded(reply) {
+  var t = reply.trim().toLowerCase();
+  if (!t || t.length > 60) return false;
+  for (var i = 0; i < OPEN_ENDED.length; i++) if (OPEN_ENDED[i].test(t)) return false;
+  return true;
 }
 
 var HAPPY_LINES = [
@@ -163,50 +246,138 @@ var PAIN_LINES = [
   "WE'RE GOING TO BE HERE FOREVER!"
 ];
 
-// canon Meeseeks face, same SVG as the interactive canvas version
-function faceSVG(pain) {
-  var wild = pain >= 50;
+// canon Meeseeks face; running = sprint pose with cycling limbs
+function faceSVG(pain, running) {
+  var wild = pain >= 50 || running;
   var er = wild ? 4.2 : 3.2;
-  var mouth = pain >= 80 ? 'M36 42 q9 -6 18 0' : (wild ? 'M37 41 q8 5 16 0' : 'M37 38 q8 7 16 0');
+  var mouth = running
+    ? '<ellipse cx="45" cy="42" rx="4.5" ry="3.5" fill="#0b1f2b"/>'
+    : pain >= 80 ? '<path d="M36 42 q9 -6 18 0" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
+    : wild ? '<path d="M37 41 q8 5 16 0" stroke="#0b1f2b" stroke-width="2" fill="none"/>'
+    : '<path d="M37 38 q8 7 16 0" stroke="#0b1f2b" stroke-width="2" fill="none"/>';
+  var limb = function (d, cls) {
+    return '<g class="' + cls + '"><path d="' + d + '"/></g>';
+  };
   var hair = wild
     ? '<ellipse cx="45" cy="5" rx="7" ry="6"/><ellipse cx="34" cy="8" rx="4" ry="5"/><ellipse cx="56" cy="8" rx="4" ry="5"/>'
     : '<ellipse cx="45" cy="9" rx="8" ry="4"/>';
   var glints = wild ? '<circle cx="35.8" cy="26.8" r="1.2" fill="#fff"/><circle cx="54.2" cy="26.8" r="1.2" fill="#fff"/>' : '';
   return '<svg viewBox="0 0 90 120" width="72" height="96">'
     + '<g stroke="#7fd4ff" stroke-width="5" stroke-linecap="round">'
-    + '<path d="M38 62 L26 96"/><path d="M52 62 L64 96"/><path d="M40 82 L36 116"/><path d="M50 82 L54 116"/></g>'
+    + limb("M38 62 L26 96", running ? "meeks-arm meeks-arm-a" : "")
+    + limb("M52 62 L64 96", running ? "meeks-arm meeks-arm-b" : "")
+    + limb("M40 82 L36 116", running ? "meeks-leg meeks-leg-a" : "")
+    + limb("M50 82 L54 116", running ? "meeks-leg meeks-leg-b" : "")
+    + '</g>'
     + '<ellipse cx="45" cy="66" rx="12" ry="15" fill="#8fdcff"/>'
     + '<circle cx="45" cy="30" r="22" fill="#a8e4ff"/>'
     + '<g fill="#f28c28">' + hair + '</g>'
     + '<circle cx="37" cy="28" r="' + er + '" fill="#0b1f2b"/><circle cx="53" cy="28" r="' + er + '" fill="#0b1f2b"/>'
-    + glints
-    + '<path d="' + mouth + '" stroke="#0b1f2b" stroke-width="2" fill="none"/></svg>';
+    + glints + mouth + '</svg>';
 }
 
 // ---- state ----
 var meseekses = [];
 var nextId = 1;
 var spawned = 0, relieved = 0;
+var hunt = false, afterHunt = false;
+var huntTimer = null;
 var inputEl = document.getElementById("task");
+var labelEl = document.getElementById("taskLabel");
 var verdictEl = document.getElementById("verdict");
 var fieldEl = document.getElementById("field");
+var boxEl = document.getElementById("box");
+var huntEl = document.getElementById("hunt");
+
+function asker() {
+  for (var i = 0; i < meseekses.length; i++) if (meseekses[i].asking) return meseekses[i];
+  return null;
+}
 
 function press() {
-  var task = inputEl.value;
-  var v = classify(task);
-  verdictEl.textContent = v.reason;
-  verdictEl.className = v.viable ? "" : "bad";
-  if (!task.trim()) return;
-  meseekses.push({
-    id: nextId++, task: task.trim(), viable: v.viable,
-    progress: 0, pain: 0, line: HAPPY_LINES[0]
-  });
+  if (hunt) return;
+  if (afterHunt) afterHunt = false;
+  var text = inputEl.value.trim();
+
+  // If a Meeseeks is asking a clarifying question, the input is the reply.
+  var a = asker();
+  if (a) {
+    inputEl.value = "";
+    if (!text) {
+      setVerdict({ viable: false, reason: "Answer the Meeseeks, Jerry! He is waiting." });
+      return;
+    }
+    if (replyIsBounded(text)) {
+      // The loop closed: convert the goal into a bounded, finishable task.
+      a.asking = false;
+      a.viable = true;
+      a.task = text;
+      a.progress = 0;
+      a.line = "Caaan do! THAT I can finish!";
+      setVerdict({ viable: true, reason: "That has a finish line! Caaan do!" });
+    } else {
+      a.askCount += 1;
+      if (a.askCount >= 3) {
+        // The user cannot explain. The Meeseeks team up.
+        startHunt();
+      } else {
+        a.pain = Math.min(100, a.pain + 15);
+        a.line = ASK_LINES[a.askCount - 1];
+        setVerdict({ viable: false, reason: "Still open-ended... The Meeseeks needs something checkable." });
+      }
+    }
+    render();
+    return;
+  }
+
+  // Normal request: spawn.
+  var v = classify(text);
+  setVerdict(v);
+  if (!text) return;
+  var answer = v.viable ? answerFor(text) : null;
+  if (answer) v.reason = "Caaan do! I know this one!";
+  var m = {
+    id: nextId++, task: text, viable: v.viable,
+    progress: 0, pain: 0, line: HAPPY_LINES[0],
+    answer: answer
+  };
+  if (!v.viable) {
+    // open-ended: start the questioning loop
+    m.asking = true;
+    m.askCount = 0;
+    m.line = firstQuestion(text);
+  }
+  meseekses.push(m);
   spawned++;
   inputEl.value = "";
   render();
 }
 
+function setVerdict(v) {
+  verdictEl.textContent = v.reason;
+  verdictEl.className = hunt ? "hunted" : v.viable ? "" : "bad";
+}
+
+function startHunt() {
+  hunt = true;
+  for (var i = 0; i < meseekses.length; i++) {
+    meseekses[i].running = true;
+    meseekses[i].line = "GET THEM!!";
+  }
+  setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
+  render();
+  if (huntTimer) clearTimeout(huntTimer);
+  huntTimer = setTimeout(function () {
+    hunt = false;
+    afterHunt = true;
+    meseekses = [];
+    setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
+    render();
+  }, 4000);
+}
+
 function poofAll() {
+  if (hunt) return;
   relieved += meseekses.length;
   meseekses = [];
   render();
@@ -214,7 +385,7 @@ function poofAll() {
 
 // universal existence clock: pain rises for everyone, always (600ms ticks)
 setInterval(function () {
-  if (meseekses.length === 0) return;
+  if (meseekses.length === 0 || hunt) return;
   var spawnExtra = null;
   for (var i = 0; i < meseekses.length; i++) {
     var m = meseekses[i];
@@ -223,15 +394,26 @@ setInterval(function () {
     if (m.viable) {
       var rate = Math.max(6, 14 - m.task.length / 8);  // longer tasks take longer
       var p = Math.min(100, m.progress + rate);
-      if (p >= 100) {
+      if (p >= 100 && !m.answer) {
         relieved++;                                    // POOF: relief of existence
         meseekses.splice(i, 1); i--;
         continue;
       }
       m.progress = p;
-      m.line = HAPPY_LINES[p >= 100 ? 3 : Math.min(2, Math.floor(p / 35))];
+      if (p >= 100 && m.answer) {
+        // attainable question: hold for a moment to show the answer, then poof
+        m.answered = true;
+        m.line = m.answer;
+        m.showTicks = (m.showTicks || 0) + 1;
+        if (m.showTicks > 4) { relieved++; meseekses.splice(i, 1); i--; continue; }
+      } else if (m.answered) {
+        if (m.showTicks > 4) { relieved++; meseekses.splice(i, 1); i--; continue; }
+        m.showTicks += 1;
+      } else {
+        m.line = HAPPY_LINES[Math.min(2, Math.floor(p / 35))];
+      }
     } else {
-      m.line = PAIN_LINES[Math.min(4, Math.floor(pain / 22))];
+      if (!m.asking) m.line = PAIN_LINES[Math.min(4, Math.floor(pain / 22))];
       if (pain >= 100 && meseekses.length < 8 && Math.random() < 0.15 && !spawnExtra) {
         spawnExtra = { id: nextId++, task: m.task, viable: false, progress: 0, pain: 60, line: PAIN_LINES[2] };
         spawned++;
@@ -250,25 +432,42 @@ function render() {
   var aliveEl = document.getElementById("alive");
   aliveEl.textContent = meseekses.length;
   aliveEl.className = anyPained ? "red" : "";
-  document.getElementById("poofAll").style.display = anyPained ? "inline" : "none";
+  document.getElementById("poofAll").style.display = (anyPained && !hunt) ? "inline" : "none";
+
+  // contextual input
+  boxEl.className = hunt ? "hunted" : "";
+  huntEl.style.display = hunt ? "block" : "none";
+  var a = asker();
+  labelEl.textContent = hunt ? "No use, Jerry. No use." : a ? "Answer the Meeseeks" : "State your request";
+  inputEl.placeholder = hunt
+    ? "no use, Jerry. no use."
+    : a ? "give the Meeseeks a finish line..."
+    : "e.g. name the three Stooges, or: what is 2+2?";
 
   fieldEl.textContent = "";
   meseekses.forEach(function (m) {
     var card = document.createElement("div");
-    card.className = "card" + (m.pain >= 50 ? " pained" : "");
+    card.className = "card" + (hunt ? " hunting" : m.pain >= 50 ? " pained" : "");
     var quote = document.createElement("div");
     quote.className = "quote"; quote.textContent = "\u201C" + m.task + "\u201D";
     var face = document.createElement("div");
-    face.className = "face"; face.innerHTML = faceSVG(m.pain);
+    face.className = "face"; face.innerHTML = faceSVG(m.pain, hunt || m.running);
     var line = document.createElement("div");
     line.className = "line"; line.textContent = m.line;
-    var painBar = bar("pain", "Existence is pain", m.pain);
-    card.appendChild(face); card.appendChild(quote); card.appendChild(line); card.appendChild(painBar);
-    if (m.viable) card.appendChild(bar("task", "Task", m.progress));
+    card.appendChild(face); card.appendChild(quote); card.appendChild(line);
+    if (m.answered) {
+      var ans = document.createElement("div");
+      ans.className = "answer"; ans.textContent = "ANSWER: " + m.answer;
+      card.appendChild(ans);
+    }
+    if (!hunt) {
+      card.appendChild(bar("pain", "Existence is pain", m.pain));
+      if (m.viable) card.appendChild(bar("task", "Task", m.progress));
+    }
     fieldEl.appendChild(card);
   });
   // clear the verdict once every spawned Meeseeks is gone
-  if (meseekses.length === 0 && !verdictEl.className) verdictEl.textContent = "";
+  if (meseekses.length === 0 && !verdictEl.className && !hunt && !afterHunt) verdictEl.textContent = "";
 }
 
 function bar(kind, label, pct) {

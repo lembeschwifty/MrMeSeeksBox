@@ -7,6 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- **Answers to attainable questions**: the Meeseeks now displays an answer
+  (arithmetic and a small fact bank) on the card before poofing.
+- **Questioning loop for open-ended goals**: instead of just suffering, an
+  open-ended Meeseeks asks the user for a finish line; a bounded reply
+  converts the goal into a completable task. Three failed explanations
+  trigger the new hunt mode: all Meeseeks team up, shout "GET THEM!!" and
+  run at the screen.
 - The hosted site is a fully self-contained React build: the deploy pipeline
   pins the libraries (React, ReactDOM, framer-motion, Tailwind), bundles
   them into the site and precompiles the JSX, so no runtime CDN scripts are
