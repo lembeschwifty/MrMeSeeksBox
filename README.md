@@ -20,7 +20,9 @@ This first release (v0.1.0) is a **simulation**: both the app and the command-li
 
 You don't need to install anything. The only requirement is Python 3 (for the command-line tool and the demo GIF), and any modern browser for the app.
 
-**The app:** open `app/index.html` in a browser — a double-click is all it takes. It is a single file with zero dependencies (no CDNs, no build step), so it runs offline straight from the folder you downloaded.
+**The web app, online:** open `app/index.html` in a browser. It loads React and its animation library from a CDN, so it needs an internet connection — that's the full-fidelity version.
+
+**The web app, offline:** open `app/offline.html` instead. It's the same box, same behavior, rebuilt as a single dependency-free file (no CDNs, no build step), so it runs offline straight from the folder you downloaded. A double-click is all it takes.
 
 **The command line:**
 
@@ -45,7 +47,8 @@ python3 verify-gif.py      # proves the GIF is byte-perfect, all frames
 
 ## What's in the repo
 
-- `app/index.html` — the interactive box, one self-contained file
+- `app/index.html` — the online interactive box (React from CDN)
+- `app/offline.html` — the same box as a single dependency-free file, for offline/local use
 - `cli/meseeks.py` — the command-line simulation
 - `demo/generate-gif.py` — draws the demo animation from nothing: pixels, a hand-drawn 5×7 font, and a GIF encoder written from scratch
 - `demo/verify-gif.py` — checks the GIF frame by frame, pixel by pixel

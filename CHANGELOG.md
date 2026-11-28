@@ -36,8 +36,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   sections in everyday language.
 
 ### Fixed
-- **Runs locally offline**: the web app no longer depends on CDN-hosted React,
-  Tailwind, Babel or framer-motion. `app/index.html` is now a single,
-  dependency-free HTML/CSS/JS file, so a copy downloaded from GitHub runs
-  locally just by double-clicking it. Previously the page rendered blank
-  whenever any CDN script failed to load.
+- **Runs locally offline**: the repo now ships two ways to open the box in a
+  browser. `app/index.html` stays the online React build (CDN-hosted
+  libraries), and the new `app/offline.html` is a single dependency-free
+  HTML/CSS/JS copy with the same visuals and behavior, so a repo downloaded
+  from GitHub works locally and offline just by double-clicking it.
+  Previously a downloaded copy rendered blank whenever a CDN script failed
+  to load.
