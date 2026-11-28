@@ -246,7 +246,7 @@ SUMMARY = "SPAWNED: 1  RELIEVED: 1  ALIVE: 0"
 
 def render_frame(f, n=34):
     buf = new_frame()
-    text_centered(buf, 12, 2, 3, "THE MR MEESEEKS BOX")
+    text_centered(buf, 12, 2, 3, "MR MEESEEKS BOX")
     text_centered(buf, 32, 1, 11, "EXISTENCE IS PAIN. COMPLETE THE TASK.")
     idle_screen = ["> READY. STATE YOUR", "  REQUEST, JERRY."]
     req_screen = ["> REQUEST: NAME THE", "  THREE STOOGES"]
