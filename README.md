@@ -20,7 +20,7 @@ This first release (v0.1.0) is a **simulation**: both the app and the command-li
 
 You don't need to install anything. The only requirement is Python 3 (for the command-line tool), and any modern browser for the app.
 
-**The web app, online:** visit the hosted site at https://lembeschwifty.github.io/MrMeSeeksBox/ (published by GitHub Pages). The homepage is the zero-dependency build, so it always renders. The full-fidelity React version is at https://lembeschwifty.github.io/MrMeSeeksBox/online.html, or open `app/index.html` directly in a browser; it loads React and its animation library from a CDN, so it needs an internet connection.
+**The web app, online:** visit the hosted site at https://lembeschwifty.github.io/MrMeSeeksBox/ (published by GitHub Pages). It's the React build, fully self-contained: the deploy pipeline pins and bundles the libraries and precompiles the app, so the page loads everything from the site itself, with no runtime CDN. The zero-dependency build is also on the site at /offline.html.
 
 **The web app, offline:** open `app/offline.html` instead. It's the same box, same behavior, rebuilt as a single dependency-free file (no CDNs, no build step), so it runs offline straight from the folder you downloaded. A double-click is all it takes.
 

@@ -1,10 +1,11 @@
 # Publishes the Mr Meeseeks Box web app to GitHub Pages on every push to main.
 # Pages source must be set to GitHub Actions (repo Settings -> Pages).
 #
-# The site homepage is the zero-dependency build (app/offline.html copied to
-# index.html in the deploy artifact) so the page always renders, even if
-# CDN-hosted libraries fail to load. The React/CDN build stays reachable at
-# /online.html.
+# The React build is made fully self-contained at deploy time: the libraries
+# (React, ReactDOM, framer-motion, Tailwind) are pinned, downloaded and served
+# from the site itself, and the JSX is precompiled, so the visitor's browser
+# loads everything from github.io and no runtime CDN is involved. This fixes
+# blank pages in browsers where CDN scripts are blocked.
 name: Deploy to GitHub Pages
 
 on:
@@ -29,13 +30,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Arrange site contents
+      - name: Build self-contained site
         run: |
-          cp app/index.html app/online.html
-          cp app/offline.html app/index.html
+          set -euo pipefail
+          mkdir -p site
+          curl -sfL -o site/react.js         https://unpkg.com/react@18.3.1/umd/react.production.min.js
+          curl -sfL -o site/react-dom.js    https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js
+          curl -sfL -o site/framer-motion.js https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js
+          curl -sfL -o site/tailwind.js     https://cdn.tailwindcss.com/3.4.16
+          curl -sfL -o babel.js             https://unpkg.com/@babel/standalone@7.26.4/babel.min.js
+          python3 - <<'PY'
+          import re
+          html = open('app/index.html').read()
+          m = re.search(r'<script type="text/babel"[^>]*>(.*?)</script>', html, re.S)
+          open('app.jsx', 'w').write(m.group(1))
+          html = re.sub(r'<script src="https://[^"]*"></script>\n?', '', html)
+          html = re.sub(r'<script type="text/babel"[^>]*>.*?</script>',
+                        '<script src="./app.js"></script>', html, flags=re.S)
+          vendors = ('<script src="./react.js"></script>\n'
+                     '<script src="./react-dom.js"></script>\n'
+                     '<script src="./framer-motion.js"></script>\n'
+                     '<script src="./tailwind.js"></script>\n')
+          html = html.replace('<title>Mr Meeseeks Box</title>',
+                              '<title>Mr Meeseeks Box</title>\n' + vendors)
+          open('site/index.html', 'w').write(html)
+          PY
+          node -e '
+          const fs = require("fs"), vm = require("vm");
+          const sandbox = {}; vm.createContext(sandbox);
+          vm.runInContext(fs.readFileSync("babel.js", "utf8"), sandbox);
+          const compiled = sandbox.Babel.transform(fs.readFileSync("app.jsx", "utf8"),
+            { presets: [["react", { runtime: "classic" }]] }).code;
+          fs.writeFileSync("site/app.js", compiled);
+          console.log("compiled app.js:", compiled.length, "bytes");
+          '
+          rm -f babel.js app.jsx
+          cp app/offline.html site/offline.html
+          ls -la site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4

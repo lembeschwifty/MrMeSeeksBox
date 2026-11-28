@@ -7,9 +7,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
-- The hosted site's homepage is now the zero-dependency build; the React/CDN
-  build moved to /online.html (CDN scripts failing to load rendered the
-  homepage blank in some browsers).
+- The hosted site is a fully self-contained React build: the deploy pipeline
+  pins the libraries (React, ReactDOM, framer-motion, Tailwind), bundles
+  them into the site and precompiles the JSX, so no runtime CDN scripts are
+  needed (CDN scripts failing to load rendered the page blank in some
+  browsers). The zero-dependency build is served at /offline.html.
 - Interactive web prototype (`app/index.html`): single-file React app with the
   box, the request classifier, animated Meeseeks (canon anatomy), universal
   existence pain clock, task bar, dishevelment states and pile-up behavior.
