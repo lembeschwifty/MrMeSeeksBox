@@ -35,6 +35,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   prose, story-first; tables and dense spec formatting replaced with short
   sections in everyday language.
 
+### Removed
+- Dropped the demo GIF animation pipeline (`demo/` folder) from the repo; the
+  Demo GIF Studio now lives in its own repository.
+
 ### Fixed
 - **Runs locally offline**: the repo now ships two ways to open the box in a
   browser. `app/index.html` stays the online React build (CDN-hosted

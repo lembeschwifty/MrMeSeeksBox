@@ -18,7 +18,7 @@ This first release (v0.1.0) is a **simulation**: both the app and the command-li
 
 ## Try it
 
-You don't need to install anything. The only requirement is Python 3 (for the command-line tool and the demo GIF), and any modern browser for the app.
+You don't need to install anything. The only requirement is Python 3 (for the command-line tool), and any modern browser for the app.
 
 **The web app, online:** open `app/index.html` in a browser. It loads React and its animation library from a CDN, so it needs an internet connection — that's the full-fidelity version.
 
@@ -36,29 +36,13 @@ python3 cli/meseeks.py "make me popular"
 
 The tool tells you the story as it happens, in plain sentences rather than cryptic log codes.
 
-**The demo GIF:** the folder `demo/` contains a small animation of the box in action, built entirely from scratch, with no libraries. To watch it, generate it first (this takes a couple of seconds) and then open the page:
-
-```bash
-cd demo
-python3 generate-gif.py    # draws the 34 frames and writes the GIF
-python3 verify-gif.py      # proves the GIF is byte-perfect, all frames
-# then open demo.html in a browser
-```
 
 ## What's in the repo
 
 - `app/index.html` — the online interactive box (React from CDN)
 - `app/offline.html` — the same box as a single dependency-free file, for offline/local use
 - `cli/meseeks.py` — the command-line simulation
-- `demo/generate-gif.py` — draws the demo animation from nothing: pixels, a hand-drawn 5×7 font, and a GIF encoder written from scratch
-- `demo/verify-gif.py` — checks the GIF frame by frame, pixel by pixel
-- `demo/demo.html` — the page that shows the finished GIF
-
-Everything runs on the Python 3 standard library alone. No dependencies, no build step, nothing to install.
-
-## A note on honesty in testing
-
-The GIF encoder in `demo/` was written by hand, and hand-written codecs deserve suspicion. Our first version passed our own round-trip test but still failed in real browsers: a subtle disagreement about when to widen the LZW code size, the kind of bug where testing a thing against its own inverse proves nothing. The fix was verified against an independent third-party GIF decoder ([omggif](https://github.com/deanm/omggif)), and `verify-gif.py` documents that story and includes the commands to repeat the independent check yourself. Round-trip testing with a codec's own inverse is not independent verification. Paired bugs cancel out.
+ No dependencies, no build step, nothing to install.
 
 ## What's next
 
