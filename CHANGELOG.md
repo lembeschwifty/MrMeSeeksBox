@@ -7,6 +7,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [0.1.0] - 2026-11-28
 
 ### Added
+- **The pile grows while you think**: during an open-ended questioning
+  window, the original Meeseeks calls 2-4 reinforcements every tick, up to
+  50. Whatever triggers the charge (10s timeout, 3s nonsense fuse, or three
+  vague replies), the horde pads to 20-50 Meeseeks and they ALL charge.
+  Giving a bounded answer still relieves the whole crowd at once.
 - **Charge timer for open-ended goals**: a questioning Meeseeks now counts
   down ("charging in 10s") and charges at the user after 10 seconds of
   silence. Nonsensical replies (gibberish, keyboard mashing) shorten the

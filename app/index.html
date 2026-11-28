@@ -16,6 +16,7 @@
 <script type="text/babel" data-presets="react">
 
 
+
 const { useState, useRef, useEffect } = React;
 const { motion, AnimatePresence } = window.Motion;
 
@@ -106,6 +107,9 @@ const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't ge
 
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
 const ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
+const CROWD_MAX = 50;           // the pile can reach this size while questioning
+const CROWD_CHARGE_MIN = 20;    // when they charge, at least this many show up
+const CROWD_CHARGE_MAX = 50;
 const LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
 // Nonsense: too short, no letters, no vowels, or keyboard-mashing.
 function isNonsense(reply) {
@@ -297,6 +301,26 @@ function App() {
             m.golf && !m.finishing ? { ...m, finishing: true, showTicks: 0, line: GOLF_LINES.done, progress: 100 } : m
           );
         }
+        // While a Meeseeks is questioning the user, the pile grows: 2-4
+        // reinforcements per tick, canon-style, capped at CROWD_MAX.
+        const askerM = prev.find((m) => m.asking);
+        if (askerM) {
+          const aliveCount = next.filter((m) => !m.kirkland).length;
+          const room = CROWD_MAX - aliveCount;
+          const n = Math.min(room, 2 + Math.floor(Math.random() * 3));
+          for (let i = 0; i < n; i++) {
+            next.push({
+              id: idRef.current++,
+              task: askerM.task,
+              viable: false,
+              crowd: true,
+              progress: 0,
+              pain: 40 + Math.floor(Math.random() * 40),
+              line: PAIN_LINES[2 + Math.floor(Math.random() * 3)],
+            });
+          }
+          if (n > 0) setSpawned((s) => s + n);
+        }
         if (newPained) next.push(newPained);
         return next;
       });
@@ -306,7 +330,26 @@ function App() {
 
   const startHunt = () => {
     setHunt(true);
-    setMeseekses((prev) => prev.map((m) => ({ ...m, running: true, line: "GET THEM!!" })));
+    setMeseekses((prev) => {
+      // The horde charges as one: pad the pile to 20-50 Meeseeks.
+      const kirk = prev.filter((m) => m.kirkland);
+      let horde = prev.filter((m) => !m.kirkland);
+      const target = Math.min(CROWD_CHARGE_MIN + Math.floor(Math.random() * (CROWD_CHARGE_MAX - CROWD_CHARGE_MIN + 1)), CROWD_MAX);
+      const additions = [];
+      while (horde.length + additions.length < target) {
+        additions.push({
+          id: idRef.current++,
+          task: horde.length ? horde[0].task : "GET THEM",
+          viable: false,
+          crowd: true,
+          progress: 0,
+          pain: 100,
+          line: "GET THEM!!",
+        });
+      }
+      if (additions.length > 0) setSpawned((s) => s + additions.length);
+      return [...horde, ...additions, ...kirk].map((m) => ({ ...m, running: true, line: "GET THEM!!" }));
+    });
     setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
     if (huntTimer.current) clearTimeout(huntTimer.current);
     huntTimer.current = setTimeout(() => {
@@ -341,13 +384,18 @@ function App() {
         setVerdict({ viable: false, reason: "NONSENSE, Jerry! LAST CHANCE!" });
       } else if (replyIsBounded(text)) {
         // The loop closed: convert the goal into a bounded, finishable task.
-        setMeseekses((prev) =>
-          prev.map((m) =>
-            m.id === asker.id
-              ? { ...m, asking: false, question: null, viable: true, task: text, progress: 0, line: "Caaan do! THAT I can finish!", pain: m.pain }
-              : m
-          )
-        );
+        // The whole pile of reinforcements is relieved along with him.
+        setMeseekses((prev) => {
+          const crowd = prev.filter((m) => m.crowd && !m.asking);
+          setRelieved((r) => r + crowd.length);
+          return prev
+            .filter((m) => !m.crowd)
+            .map((m) =>
+              m.id === asker.id
+                ? { ...m, asking: false, question: null, viable: true, task: text, progress: 0, line: "Caaan do! THAT I can finish!", pain: m.pain }
+                : m
+            );
+        });
         setVerdict({ viable: true, reason: "That has a finish line! Caaan do!" });
       } else {
         const nextAsk = asker.askCount + 1;

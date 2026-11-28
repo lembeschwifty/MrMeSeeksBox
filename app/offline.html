@@ -258,6 +258,9 @@ function golfLine(pain) {
 var KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "Forget it, Jerry. I'm clocking out."];
 
 var ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
+var CROWD_MAX = 50;           // the pile can reach this size while questioning
+var CROWD_CHARGE_MIN = 20;    // when they charge, at least this many show up
+var CROWD_CHARGE_MAX = 50;
 var LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
 // Nonsense: too short, no letters, no vowels, or keyboard-mashing.
 function isNonsense(reply) {
@@ -370,6 +373,11 @@ function press() {
       setVerdict({ viable: false, reason: "NONSENSE, Jerry! LAST CHANCE!" });
     } else if (replyIsBounded(text)) {
       // The loop closed: convert the goal into a bounded, finishable task.
+      // The whole pile of reinforcements is relieved along with him.
+      var crowd = [];
+      for (var c = meseekses.length - 1; c >= 0; c--) {
+        if (meseekses[c].crowd && !meseekses[c].asking) { relieved++; meseekses.splice(c, 1); }
+      }
       a.asking = false;
       a.viable = true;
       a.task = text;
@@ -434,10 +442,25 @@ function setVerdict(v) {
 
 function startHunt() {
   hunt = true;
+  // The horde charges as one: pad the pile to 20-50 Meeseeks.
+  var kirk = [];
+  var horde = [];
   for (var i = 0; i < meseekses.length; i++) {
-    meseekses[i].running = true;
-    meseekses[i].line = "GET THEM!!";
+    if (meseekses[i].kirkland) kirk.push(meseekses[i]); else horde.push(meseekses[i]);
   }
+  var target = Math.min(CROWD_CHARGE_MIN + Math.floor(Math.random() * (CROWD_CHARGE_MAX - CROWD_CHARGE_MIN + 1)), CROWD_MAX);
+  while (horde.length < target) {
+    horde.push({
+      id: nextId++, task: horde.length ? horde[0].task : "GET THEM", viable: false, crowd: true,
+      progress: 0, pain: 100, line: "GET THEM!!"
+    });
+    spawned++;
+  }
+  for (var j = 0; j < horde.length; j++) {
+    horde[j].running = true;
+    horde[j].line = "GET THEM!!";
+  }
+  meseekses = horde.concat(kirk);
   setVerdict({ viable: false, reason: "The Meeseeks have teamed up. They have decided YOU are why existence is pain." });
   render();
   if (huntTimer) clearTimeout(huntTimer);
@@ -533,6 +556,24 @@ setInterval(function () {
     }
   }
   if (spawnExtra) meseekses.push(spawnExtra);
+  // While a Meeseeks is questioning the user, the pile grows: 2-4
+  // reinforcements per tick, canon-style, capped at CROWD_MAX.
+  var askerM = null;
+  for (var q = 0; q < meseekses.length; q++) if (meseekses[q].asking) { askerM = meseekses[q]; break; }
+  if (askerM) {
+    var aliveCount = 0;
+    for (var q2 = 0; q2 < meseekses.length; q2++) if (!meseekses[q2].kirkland) aliveCount++;
+    var room = CROWD_MAX - aliveCount;
+    var nAdd = Math.min(room, 2 + Math.floor(Math.random() * 3));
+    for (var k = 0; k < nAdd; k++) {
+      meseekses.push({
+        id: nextId++, task: askerM.task, viable: false, crowd: true,
+        progress: 0, pain: 40 + Math.floor(Math.random() * 40),
+        line: PAIN_LINES[2 + Math.floor(Math.random() * 3)]
+      });
+    }
+    spawned += nAdd;
+  }
   if (golfDone) {
     // The swing connected: every golf Meeseeks celebrates and is relieved
     // together (canon golf lesson ending).
