@@ -478,6 +478,7 @@ function press() {
     m.askCount = 0;
     m.line = firstQuestion(text);
     m.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
+    m.askStart = Date.now(); // build-up clock: batches are timed from here
   }
   poofAtBox();
   meseekses.push(m);
@@ -504,7 +505,7 @@ function setVerdict(v) {
   verdictEl.className = hunt ? "hunted" : v.viable ? "" : "bad";
 }
 
-function startHunt() {
+function startHunt(chargeDelayMs) {
   hunt = true;
   huntPhase = "group";
   // The horde charges as one: pad the pile to 20-50 Meeseeks.
@@ -513,7 +514,7 @@ function startHunt() {
   for (var i = 0; i < meseekses.length; i++) {
     if (meseekses[i].kirkland) kirk.push(meseekses[i]); else horde.push(meseekses[i]);
   }
-  var target = Math.min(CROWD_CHARGE_MIN + Math.floor(Math.random() * (CROWD_CHARGE_MAX - CROWD_CHARGE_MIN + 1)), CROWD_MAX);
+  var target = CROWD_MAX; // they rush the screen: fill it fully
   while (horde.length < target) {
     horde.push({
       id: nextId++, task: horde.length ? horde[0].task : "GET THEM", viable: false, crowd: true,
@@ -544,7 +545,7 @@ function startHunt() {
       setVerdict({ viable: false, reason: "The Meeseeks dispersed, cackling. Careful what you ask for, Jerry." });
       render();
     }, 4000);
-  }, 1700);
+  }, chargeDelayMs || 1700);
 }
 
 function poofAll() {
@@ -632,22 +633,46 @@ setInterval(function () {
   }
   if (spawnExtra) meseekses.push(spawnExtra);
   // While a Meeseeks is questioning the user, the pile grows: 2-4
-  // reinforcements per tick, canon-style, capped at CROWD_MAX.
+  // Canon build-up timeline while a Meeseeks is questioning the user:
+  // nothing spawns immediately; a small batch arrives at 2s and grows
+  // gradually, at 6s double that amount arrives, and at 8s they all
+  // group up. The rush comes at the 10s deadline. Capped at CROWD_MAX.
   var askerM = null;
   for (var q = 0; q < meseekses.length; q++) if (meseekses[q].asking) { askerM = meseekses[q]; break; }
   if (askerM) {
+    var elapsed = askerM.askStart ? Date.now() - askerM.askStart : 0;
+    if (elapsed >= 8000 && !askerM.groupedUp) {
+      // 8s: form groups. The charge fires at the 10s deadline.
+      askerM.groupedUp = true;
+      startHunt(Math.max(300, askerM.deadlineAt - Date.now()));
+      return;
+    }
     var aliveCount = 0;
     for (var q2 = 0; q2 < meseekses.length; q2++) if (!meseekses[q2].kirkland) aliveCount++;
     var room = CROWD_MAX - aliveCount;
-    var nAdd = Math.min(room, 2 + Math.floor(Math.random() * 3));
-    for (var k = 0; k < nAdd; k++) {
-      meseekses.push({
-        id: nextId++, task: askerM.task, viable: false, crowd: true,
-        progress: 0, pain: 40 + Math.floor(Math.random() * 40),
-        line: PAIN_LINES[2 + Math.floor(Math.random() * 3)]
-      });
+    var addCrowd = function (n) {
+      var nAdd = Math.min(room, n);
+      for (var k = 0; k < nAdd; k++) {
+        meseekses.push({
+          id: nextId++, task: askerM.task, viable: false, crowd: true,
+          progress: 0, pain: 40 + Math.floor(Math.random() * 40),
+          line: PAIN_LINES[2 + Math.floor(Math.random() * 3)]
+        });
+      }
+      spawned += nAdd;
+      return nAdd;
+    };
+    if (elapsed >= 6000 && !askerM.batch2) {
+      // 6s: double the first batch, all at once.
+      askerM.batch2 = true;
+      addCrowd(2 * (askerM.batch1 || 3));
+    } else if (elapsed >= 2000 && !askerM.batch1) {
+      // 2s: a small first batch.
+      askerM.batch1 = addCrowd(2 + Math.floor(Math.random() * 3));
+    } else if (elapsed >= 2000 && elapsed < 6000) {
+      // between the batches the pile keeps growing gradually.
+      addCrowd(1 + Math.floor(Math.random() * 2));
     }
-    spawned += nAdd;
   }
   if (golfDone) {
     // The swing connected: every golf Meeseeks celebrates and is relieved
@@ -708,13 +733,6 @@ function render() {
     var line = document.createElement("div");
     line.className = "line"; line.textContent = m.line;
     card.appendChild(face); card.appendChild(quote); card.appendChild(line);
-    if (m.asking && !hunt) {
-      var cd = document.createElement("div");
-      cd.className = "countdown";
-      cd.textContent = (m.lastChance ? "LAST CHANCE JERRY! charging in " : "charging in ")
-        + Math.max(0, Math.ceil((m.deadlineAt - Date.now()) / 1000)) + "s";
-      card.appendChild(cd);
-    }
     if (m.answered) {
       var ans = document.createElement("div");
       ans.className = "answer"; ans.textContent = "ANSWER: " + m.answer;

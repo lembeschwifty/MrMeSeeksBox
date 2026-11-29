@@ -7,6 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [Unreleased]
 
 ### Added
+- **Canon build-up timeline**: when a Meeseeks starts questioning an
+  open-ended goal, no reinforcements spawn right away. A small batch
+  arrives at 2 seconds and keeps growing gradually, at 6 seconds double
+  that amount shows up, and at 8 seconds they all group up. At the 10
+  second deadline the whole horde (a full 50) rushes the screen, fills
+  it completely, and then the world resets. The charge countdown timer
+  is no longer shown: the fuse still runs, but Jerry gets no warning.
 - **Canon box and spawn poof**: the box is now a squarer, lore-accurate
   blue cube with a big yellow dome button on top, and every press spawns
   the Meeseeks in a cloud of smoke puffs.
