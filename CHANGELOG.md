@@ -14,7 +14,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   BE HERE FOREVER!", "This is all YOUR fault, Jerry!") before deciding
   that Jerry is the real problem, uniting, and rushing the screen. The box is also now a proper square,
   so the green body, hexagonal panel, and blue button have room to
-  breathe instead of looking jumbled together.
+  breathe instead of looking jumbled together. The box body went back to
+  its original blue while the square shape stayed, and the hexagonal
+  panel stayed light green and grew larger.
 - **Canon build-up timeline**: when a Meeseeks starts questioning an
   open-ended goal, no reinforcements spawn right away. A small batch
   arrives at 2 seconds and keeps growing gradually, at 6 seconds double

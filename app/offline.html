@@ -20,17 +20,17 @@
   /* The Box */
   #box {
     position: relative; width: 100%; max-width: 460px; padding: 30px 34px;
-    background: linear-gradient(180deg, #1f5f52 0%, #164b41 55%, #0e3a31 100%);
-    border: 5px solid #0a2820; border-radius: 10px;
-    box-shadow: 0 0 60px rgba(52, 211, 153, 0.25), inset 0 3px 0 rgba(255,255,255,0.18), inset 0 0 0 2px rgba(108, 201, 168, 0.25);
+    background: linear-gradient(180deg, #7cc7ef 0%, #4fa8dc 55%, #2f7fb8 100%);
+    border: 5px solid rgba(9, 52, 79, 0.55); border-radius: 10px;
+    box-shadow: 0 0 60px rgba(56, 189, 248, 0.35), inset 0 3px 0 rgba(255,255,255,0.35);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     aspect-ratio: 1 / 1;
     z-index: 0; /* stacking context: the panel sits behind content, above the box face */
   }
-  /* canon light-green hexagonal panel on the front face */
+  /* light-green hexagonal panel on the front face */
   #box .panel {
     position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
-    width: 76%; height: 74%; z-index: -1; pointer-events: none;
+    width: 90%; height: 86%; z-index: -1; pointer-events: none;
     clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
     background: linear-gradient(180deg, #7dd8b3, #5cbf96);
     box-shadow: inset 0 0 0 4px rgba(14, 58, 49, 0.35);
@@ -57,16 +57,16 @@
   }
   #box label {
     display: block; width: 100%; font-size: 0.72rem; font-weight: 700;
-    color: rgba(10, 40, 32, 0.85); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;
+    color: rgba(8, 47, 73, 0.8); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;
   }
   #task {
     width: 100%; padding: 10px 16px; border-radius: 12px;
-    background: rgba(10, 40, 32, 0.85); color: #d1fae5;
+    background: rgba(8, 47, 73, 0.85); color: #e0f2fe;
     border: 1px solid rgba(125, 211, 252, 0.3); font-size: 1rem; outline: none;
   }
   #task:focus { box-shadow: 0 0 0 2px #bae6fd; }
   #task::placeholder { color: rgba(125, 211, 252, 0.5); }
-  #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0b3a2e; text-align: center; }
+  #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0c4a6e; text-align: center; }
   #verdict.bad { color: #7f1d1d; background: rgba(254, 202, 202, 0.85); border-radius: 8px; padding: 4px 10px; }
   #verdict.hunted { color: #450a0a; }
 
