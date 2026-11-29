@@ -683,13 +683,13 @@ function App() {
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         className={`relative mt-6 rounded-xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(56,189,248,0.35)] px-8 py-7 flex flex-col items-center justify-center gap-4 w-full max-w-lg aspect-square ${
-          hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-400 to-sky-700 border-sky-300/40"
+          hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-700 to-sky-900 border-sky-300/40"
         }`}
       >
         {/* canon light-green hexagonal panel on the front face */}
         <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-b from-emerald-300 to-emerald-400 pointer-events-none"
-          style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)", boxShadow: "inset 0 0 0 4px rgba(14,58,49,0.35)" }}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-b from-sky-200 to-sky-400 pointer-events-none"
+          style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)", boxShadow: "inset 0 0 0 4px rgba(9,52,79,0.35)" }}
         />
         <div className="absolute inset-x-6 top-2 h-3 rounded-full bg-white/20 blur-sm" />
         {poofKey > 0 && (
