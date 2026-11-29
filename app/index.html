@@ -711,7 +711,7 @@ function App() {
               }
               exit={{ scale: 0, opacity: 0, rotate: 10 }}
               transition={hunt && huntPhase === "charge" ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
-              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${!hunt && m.fighting ? "fighting " : ""}
+              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${!hunt && m.fighting ? "fighting -m-3 z-10 " : ""}
                 hunt
                   ? "bg-red-950/50 border-red-400/40"
                   : m.kirkland

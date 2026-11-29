@@ -152,7 +152,8 @@
   }
 
   /* canon infighting: the Meeseeks bicker and shake before they unite */
-  .card.fighting { animation: fightshake 0.28s ease-in-out infinite; }
+  .card.fighting { animation: fightshake 0.28s ease-in-out infinite; margin: -12px; z-index: 5; }
+  #field.infighting { gap: 0; }
   .card.fighting .face { animation: bob 0.3s ease-in-out infinite; }
   @keyframes fightshake {
     0%, 100% { transform: translate(0, 0) rotate(0deg); }
@@ -752,7 +753,7 @@ function render() {
       ? "ALL MEESEEKS: PRESENT AND ACCOUNTED FOR."
       : "ALL MEESEEKS: FORMING THE PILE, JERRY...";
   }
-  fieldEl.className = hunt && huntPhase === "group" ? "grouped" : "";
+  fieldEl.className = hunt && huntPhase === "group" ? "grouped" : meseekses.some(function (mm) { return mm.fighting; }) ? "infighting" : "";
   huntEl.style.display = hunt ? "block" : "none";
   var a = asker();
   labelEl.textContent = hunt ? "No use, Jerry. No use." : a ? "Answer the Meeseeks" : "State your request";
