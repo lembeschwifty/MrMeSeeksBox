@@ -7,6 +7,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [Unreleased]
 
 ### Added
+- **Canon infighting before the charge**: between 6 and 8 seconds of an
+  open-ended questioning window, the pile turns on itself: the Meeseeks
+  bicker and shake ("I'm Mr. Meeseeks! Look at me!", "No, I'M Mr.
+  Meeseeks!", "WE'RE GOING TO BE HERE FOREVER!", "This is all YOUR
+  fault, Jerry!") before deciding that Jerry is the real problem,
+  uniting, and rushing the screen. The box is also now a proper square,
+  so the green body, hexagonal panel, and blue button have room to
+  breathe instead of looking jumbled together.
 - **Canon build-up timeline**: when a Meeseeks starts questioning an
   open-ended goal, no reinforcements spawn right away. A small batch
   arrives at 2 seconds and keeps growing gradually, at 6 seconds double

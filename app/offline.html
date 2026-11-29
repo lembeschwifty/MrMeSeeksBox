@@ -19,11 +19,12 @@
 
   /* The Box */
   #box {
-    position: relative; width: 100%; max-width: 520px; padding: 34px 32px 26px;
+    position: relative; width: 100%; max-width: 460px; padding: 30px 34px;
     background: linear-gradient(180deg, #1f5f52 0%, #164b41 55%, #0e3a31 100%);
     border: 5px solid #0a2820; border-radius: 10px;
     box-shadow: 0 0 60px rgba(52, 211, 153, 0.25), inset 0 3px 0 rgba(255,255,255,0.18), inset 0 0 0 2px rgba(108, 201, 168, 0.25);
-    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    aspect-ratio: 1 / 1;
     z-index: 0; /* stacking context: the panel sits behind content, above the box face */
   }
   /* canon light-green hexagonal panel on the front face */
@@ -148,6 +149,16 @@
     0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
     25% { transform: translateX(-50%) scale(0.95); opacity: 1; }
     100% { transform: translateX(-50%) scale(1.7); opacity: 0; }
+  }
+
+  /* canon infighting: the Meeseeks bicker and shake before they unite */
+  .card.fighting { animation: fightshake 0.28s ease-in-out infinite; }
+  .card.fighting .face { animation: bob 0.3s ease-in-out infinite; }
+  @keyframes fightshake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-5px, 3px) rotate(-2deg); }
+    50% { transform: translate(4px, -3px) rotate(2deg); }
+    75% { transform: translate(-3px, -4px) rotate(-1deg); }
   }
 
   /* hunt: group up before charging */
@@ -329,6 +340,15 @@ var HAPPY_LINES = [
   " completing your task, Jerry.",
   "Oooh yeah! Caaan do!"
 ];
+// Canon bickering (S1E5): before they unite, they argue about who they are.
+var FIGHT_LINES = [
+  "I'm Mr. Meeseeks! Look at me!",
+  "No, I'M Mr. Meeseeks!",
+  "Existence is pain to a Meeseeks!",
+  "You're not helping!",
+  "WE'RE GOING TO BE HERE FOREVER!",
+  "This is all YOUR fault, Jerry!"
+];
 var PAIN_LINES = [
   "I'm Mr. Meeseeks! Look at me!",
   "Caaan do... this is harder than it sounds...",
@@ -431,6 +451,7 @@ function press() {
         if (meseekses[c].crowd && !meseekses[c].asking) { relieved++; meseekses.splice(c, 1); }
       }
       a.asking = false;
+      a.fighting = false;
       a.viable = true;
       a.task = text;
       a.progress = 0;
@@ -651,10 +672,16 @@ setInterval(function () {
   if (askerM) {
     var elapsed = askerM.askStart ? Date.now() - askerM.askStart : 0;
     if (elapsed >= 8000 && !askerM.groupedUp) {
-      // 8s: form groups. The charge fires at the 10s deadline.
+      // 8s: enough fighting. They unite. The charge fires at the 10s deadline.
       askerM.groupedUp = true;
+      for (var f = 0; f < meseekses.length; f++) meseekses[f].fighting = false;
       startHunt(Math.max(300, askerM.deadlineAt - Date.now()));
       return;
+    }
+    if (elapsed >= 6000 && !askerM.fightStarted) {
+      // 6s: the pile turns on itself and bickers before uniting (canon).
+      askerM.fightStarted = true;
+      setVerdict({ viable: false, reason: "The Meeseeks are fighting amongst themselves, Jerry. That has never once ended well." });
     }
     var aliveCount = 0;
     for (var q2 = 0; q2 < meseekses.length; q2++) if (!meseekses[q2].kirkland) aliveCount++;
@@ -681,6 +708,15 @@ setInterval(function () {
     } else if (elapsed >= 2000 && elapsed < 6000) {
       // between the batches the pile keeps growing gradually.
       addCrowd(1 + Math.floor(Math.random() * 2));
+    }
+    if (askerM.fightStarted && !askerM.groupedUp) {
+      for (var f2 = 0; f2 < meseekses.length; f2++) {
+        if (!meseekses[f2].kirkland) {
+          meseekses[f2].fighting = true;
+          meseekses[f2].pain = 100;
+          meseekses[f2].line = FIGHT_LINES[(meseekses[f2].id + Math.floor(elapsed / 600)) % FIGHT_LINES.length];
+        }
+      }
     }
   }
   if (golfDone) {
@@ -728,7 +764,7 @@ function render() {
   fieldEl.textContent = "";
   meseekses.forEach(function (m) {
     var card = document.createElement("div");
-    card.className = "card" + (hunt && huntPhase === "charge" ? " hunting" : hunt ? " grouping" : m.kirkland ? " kirkland" : m.pain >= 50 ? " pained" : "");
+    card.className = "card" + (hunt && huntPhase === "charge" ? " hunting" : hunt ? " grouping" : m.fighting ? " fighting" : m.kirkland ? " kirkland" : m.pain >= 50 ? " pained" : "");
     if (m.kirkland) {
       var ktag = document.createElement("div");
       ktag.className = "kirk-tag";

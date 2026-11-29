@@ -144,6 +144,15 @@ const HAPPY_LINES = [
   " completing your task, Jerry.",
   "Oooh yeah! Caaan do!",
 ];
+// Canon bickering (S1E5): before they unite, they argue about who they are.
+const FIGHT_LINES = [
+  "I'm Mr. Meeseeks! Look at me!",
+  "No, I'M Mr. Meeseeks!",
+  "Existence is pain to a Meeseeks!",
+  "You're not helping!",
+  "WE'RE GOING TO BE HERE FOREVER!",
+  "This is all YOUR fault, Jerry!"
+];
 const PAIN_LINES = [
   "I'm Mr. Meeseeks! Look at me!",
   "Caaan do... this is harder than it sounds...",
@@ -249,10 +258,16 @@ function App() {
       if (askerNow) {
         const elapsed = askerNow.askStart ? Date.now() - askerNow.askStart : 0;
         if (elapsed >= 8000 && !buildupRef.current.groupedUp) {
-          // 8s: form groups. The charge fires at the 10s deadline.
+          // 8s: enough fighting. They unite. The charge fires at the 10s deadline.
           buildupRef.current.groupedUp = true;
+          setMeseekses((prev) => prev.map((m) => ({ ...m, fighting: false })));
           startHunt(Math.max(300, askerNow.deadlineAt - Date.now()));
           return;
+        }
+        if (elapsed >= 6000 && !buildupRef.current.fightStarted) {
+          // 6s: the pile turns on itself and bickers before uniting (canon).
+          buildupRef.current.fightStarted = true;
+          setVerdict({ viable: false, reason: "The Meeseeks are fighting amongst themselves, Jerry. That has never once ended well." });
         }
       }
       setMeseekses((prev) => {
@@ -372,6 +387,12 @@ function App() {
             // between the batches the pile keeps growing gradually.
             addCrowd(1 + Math.floor(Math.random() * 2));
           }
+          if (buildupRef.current.fightStarted && !buildupRef.current.groupedUp) {
+            // 6-8s: canon infighting. They bicker before they unite.
+            next = next.map((m) =>
+              m.kirkland ? m : { ...m, fighting: true, pain: 100, line: FIGHT_LINES[(m.id + Math.floor(elapsed / 600)) % FIGHT_LINES.length] }
+            );
+          }
         }
         if (newPained) next.push(newPained);
         return next;
@@ -456,7 +477,7 @@ function App() {
             .filter((m) => !m.crowd)
             .map((m) =>
               m.id === asker.id
-                ? { ...m, asking: false, question: null, viable: true, task: text, progress: 0, line: "Caaan do! THAT I can finish!", pain: m.pain }
+                ? { ...m, asking: false, fighting: false, question: null, viable: true, task: text, progress: 0, line: "Caaan do! THAT I can finish!", pain: m.pain }
                 : m
             );
         });
@@ -563,6 +584,15 @@ function App() {
         .meeks-arm-b, .meeks-leg-b { animation: limbB 0.35s ease-in-out infinite; }
         .meeks-run { animation: bob 0.35s ease-in-out infinite; }
         .getthem { animation: getthem 0.5s ease-in-out infinite; color: #ef4444; text-shadow: 0 0 24px rgba(239,68,68,0.8); }
+        /* canon infighting: the Meeseeks bicker and shake before they unite */
+        .fighting { animation: fightshake 0.28s ease-in-out infinite; }
+        .fighting .meeks-run { animation: bob 0.3s ease-in-out infinite; }
+        @keyframes fightshake {
+          0%, 100% { transform: translate(0, 0) rotate(0deg); }
+          25% { transform: translate(-5px, 3px) rotate(-2deg); }
+          50% { transform: translate(4px, -3px) rotate(2deg); }
+          75% { transform: translate(-3px, -4px) rotate(-1deg); }
+        }
       `}</style>
       <header className="text-center">
         <h1 className="text-3xl font-black tracking-tight text-sky-300">MR MEESEEKS BOX</h1>
@@ -573,7 +603,7 @@ function App() {
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className={`relative mt-6 rounded-xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(52,211,153,0.3)] px-8 py-7 flex flex-col items-center gap-4 w-full max-w-lg ${
+        className={`relative mt-6 rounded-xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(52,211,153,0.3)] px-8 py-7 flex flex-col items-center justify-center gap-4 w-full max-w-lg aspect-square ${
           hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-emerald-700 to-emerald-900 border-emerald-300/30"
         }`}
       >
@@ -681,7 +711,7 @@ function App() {
               }
               exit={{ scale: 0, opacity: 0, rotate: 10 }}
               transition={hunt && huntPhase === "charge" ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
-              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${
+              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${!hunt && m.fighting ? "fighting " : ""}
                 hunt
                   ? "bg-red-950/50 border-red-400/40"
                   : m.kirkland
