@@ -43,6 +43,35 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 - **Stick-figure Meeseeks**: thinner limbs and a slimmer body; running
   limbs now bend at the elbows and knees with a forward lean, so the
   charge sprint looks like actual running.
+- GitHub Pages site: a workflow now publishes the web app to
+  https://lembeschwifty.github.io/MrMeSeeksBox/ on every push to main.
+
+### Changed
+- **Human-readable output** (owner's request, Nov 28 2026): the CLI now narrates
+  the Meeseeks lifecycle in plain sentences ("You press the button and say...",
+  "He is 45% done, still feeling fine.") instead of bracketed log lines
+  ("[Meeseeks #1] Completing your task, Jerry... (45%)").
+- **Human-readable README** (owner's request, Nov 28 2026): rewritten as plain
+  prose, story-first; tables and dense spec formatting replaced with short
+  sections in everyday language.
+
+### Removed
+- Dropped the demo GIF animation pipeline (`demo/` folder) from the repo; the
+  Demo GIF Studio now lives in its own repository.
+
+### Fixed
+- **Runs locally offline**: the repo now ships two ways to open the box in a
+  browser. `app/index.html` stays the online React build (CDN-hosted
+  libraries), and the new `app/offline.html` is a single dependency-free
+  HTML/CSS/JS copy with the same visuals and behavior, so a repo downloaded
+  from GitHub works locally and offline just by double-clicking it.
+  Previously a downloaded copy rendered blank whenever a CDN script failed
+  to load.
+- **README**: renumbered a duplicated list item in "How it works" (two items
+  both numbered 7), moved a stray half-line into its own sentence in
+  "What's in the repo", and clarified that `app/index.html` loads its
+  libraries from a CDN while the hosted build bundles them (wording only,
+  behavior unchanged).
 
 ## [0.1.0] - 2026-11-28
 
@@ -99,31 +128,3 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   decoder convention (widen at `(1 << size) + 1` on the encoder side) after an
   independent-decoder cross-check (omggif) caught a bug that our own
   round-trip verification had missed.
-
-## [Unreleased]
-
-### Changed
-- **Human-readable output** (owner's request, Nov 28 2026): the CLI now narrates
-  the Meeseeks lifecycle in plain sentences ("You press the button and say...",
-  "He is 45% done, still feeling fine.") instead of bracketed log lines
-  ("[Meeseeks #1] Completing your task, Jerry... (45%)").
-- **Human-readable README** (owner's request, Nov 28 2026): rewritten as plain
-  prose, story-first; tables and dense spec formatting replaced with short
-  sections in everyday language.
-
-### Added
-- GitHub Pages site: a workflow now publishes the web app to
-  https://lembeschwifty.github.io/MrMeSeeksBox/ on every push to main.
-
-### Removed
-- Dropped the demo GIF animation pipeline (`demo/` folder) from the repo; the
-  Demo GIF Studio now lives in its own repository.
-
-### Fixed
-- **Runs locally offline**: the repo now ships two ways to open the box in a
-  browser. `app/index.html` stays the online React build (CDN-hosted
-  libraries), and the new `app/offline.html` is a single dependency-free
-  HTML/CSS/JS copy with the same visuals and behavior, so a repo downloaded
-  from GitHub works locally and offline just by double-clicking it.
-  Previously a downloaded copy rendered blank whenever a CDN script failed
-  to load.
