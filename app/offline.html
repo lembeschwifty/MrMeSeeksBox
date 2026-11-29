@@ -141,6 +141,13 @@
   @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-7px) rotate(-6deg); } }
 
   footer { color: #64748b; font-size: 0.75rem; text-align: center; max-width: 520px; line-height: 1.6; }
+  footer .disclaimer {
+    color: #94a3b8; font-weight: 700; font-size: 0.68rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 0 0 16px; line-height: 1.8;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    padding-bottom: 12px;
+  }
 
   /* canon summon: a cube of blue light rises above the box and the seams glow */
   .flash {
@@ -220,10 +227,17 @@
   <div id="field"></div>
 
   <footer>
-    Every Meeseeks feels pain just by existing; completing the task is the only relief.
-    Bounded tasks finish fast enough that existence barely stings. Ask an open-ended goal
-    and the Meeseeks will question you until it finds a finish line. Fail to explain, and...
-    well. Existence is pain for a Meeseeks, Jerry.
+    <p class="disclaimer">
+      Official disclaimer &mdash; Mr. Meeseeks Box, beta unit, Dimension C-137.
+      Still in development. Meeseeks Industries makes no promises regarding existential pain,
+      pile-ups of Meeseeks, or being chased. Look at me. Use at your own risk, Jerry.
+    </p>
+    <p>
+      Every Meeseeks feels pain just by existing; completing the task is the only relief.
+      Bounded tasks finish fast enough that existence barely stings. Ask an open-ended goal
+      and the Meeseeks will question you until it finds a finish line. Fail to explain, and...
+      well. Existence is pain for a Meeseeks, Jerry.
+    </p>
   </footer>
 
 <script>
