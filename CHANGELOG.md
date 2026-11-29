@@ -13,8 +13,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   request!"). Give them a task and they take it; give them nothing for
   3 seconds and the 10-second charge clock starts with the usual
   pile-up: reinforcements, infighting, uniting, and the full-screen
-  rush. The green hexagonal panel also now stretches past the request
-  input on the front face.
+  rush. The green hexagonal panel fills the front face, its six corners
+  touching the blue border without passing it.
 - **Canon infighting before the charge**: between 6 and 8 seconds of an
   open-ended questioning window, the pile turns on itself: the Meeseeks
   crowd together into a scuffle cluster and bicker face to face ("I'm
