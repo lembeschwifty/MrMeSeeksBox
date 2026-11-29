@@ -14,9 +14,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
   second deadline the whole horde (a full 50) rushes the screen, fills
   it completely, and then the world resets. The charge countdown timer
   is no longer shown: the fuse still runs, but Jerry gets no warning.
-- **Canon box and spawn poof**: the box is now a squarer, lore-accurate
-  blue cube with a big yellow dome button on top, and every press spawns
-  the Meeseeks in a cloud of smoke puffs.
+- **Canon box and summon flash**: the box is now the lore-accurate dark
+  green cube with a light-green hexagonal panel on the front face and a
+  round, raised blue button centered on top. Every press makes the box
+  glow blue at the seams and summons the Meeseeks out of a rising cube of
+  blue light (no more smoke cloud).
 - **The horde groups up before charging**: when the Meeseeks turn on the
   user, they first huddle into a pile ("GROUPING UP...") for a beat, and
   only then charge the screen ("GET THEM!!").

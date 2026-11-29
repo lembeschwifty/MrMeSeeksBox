@@ -20,18 +20,28 @@
   /* The Box */
   #box {
     position: relative; width: 100%; max-width: 520px; padding: 34px 32px 26px;
-    background: linear-gradient(180deg, #7cc7ef 0%, #4fa8dc 55%, #2f7fb8 100%);
-    border: 5px solid rgba(9, 52, 79, 0.55); border-radius: 10px;
-    box-shadow: 0 0 60px rgba(56, 189, 248, 0.35), inset 0 3px 0 rgba(255,255,255,0.35);
+    background: linear-gradient(180deg, #1f5f52 0%, #164b41 55%, #0e3a31 100%);
+    border: 5px solid #0a2820; border-radius: 10px;
+    box-shadow: 0 0 60px rgba(52, 211, 153, 0.25), inset 0 3px 0 rgba(255,255,255,0.18), inset 0 0 0 2px rgba(108, 201, 168, 0.25);
     display: flex; flex-direction: column; align-items: center; gap: 16px;
+    z-index: 0; /* stacking context: the panel sits behind content, above the box face */
   }
-  /* canon yellow dome button on top of the box */
+  /* canon light-green hexagonal panel on the front face */
+  #box .panel {
+    position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
+    width: 76%; height: 74%; z-index: -1; pointer-events: none;
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    background: linear-gradient(180deg, #7dd8b3, #5cbf96);
+    box-shadow: inset 0 0 0 4px rgba(14, 58, 49, 0.35);
+  }
+  /* canon round blue button, raised, centered on top of the box */
   #press {
-    position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
-    width: 130px; padding: 10px 0 12px; border-radius: 999px;
-    background: linear-gradient(180deg, #ffe08a, #f5a623);
-    border: 4px solid #b45309; border-bottom-width: 7px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.35), inset 0 3px 0 rgba(255,255,255,0.55);
+    position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+    width: 96px; height: 96px; padding: 0; border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #b3e5fc 0%, #6ec6f7 40%, #1e88e5 80%);
+    border: 4px solid #0d5a9c; border-bottom-width: 8px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 3px 6px rgba(255,255,255,0.5);
+    color: #0b3a5e; font-weight: 900; font-size: 0.85rem;
   }
   #press:hover { transform: translateX(-50%) scale(1.04); }
   #press:active { transform: translateX(-50%) scale(0.96); }
@@ -46,16 +56,16 @@
   }
   #box label {
     display: block; width: 100%; font-size: 0.72rem; font-weight: 700;
-    color: rgba(8, 47, 73, 0.8); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;
+    color: rgba(10, 40, 32, 0.85); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;
   }
   #task {
     width: 100%; padding: 10px 16px; border-radius: 12px;
-    background: rgba(8, 47, 73, 0.85); color: #e0f2fe;
+    background: rgba(10, 40, 32, 0.85); color: #d1fae5;
     border: 1px solid rgba(125, 211, 252, 0.3); font-size: 1rem; outline: none;
   }
   #task:focus { box-shadow: 0 0 0 2px #bae6fd; }
   #task::placeholder { color: rgba(125, 211, 252, 0.5); }
-  #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0c4a6e; text-align: center; }
+  #verdict { min-height: 20px; font-size: 0.9rem; font-weight: 600; color: #0b3a2e; text-align: center; }
   #verdict.bad { color: #7f1d1d; background: rgba(254, 202, 202, 0.85); border-radius: 8px; padding: 4px 10px; }
   #verdict.hunted { color: #450a0a; }
 
@@ -124,22 +134,20 @@
 
   footer { color: #64748b; font-size: 0.75rem; text-align: center; max-width: 520px; line-height: 1.6; }
 
-  /* spawn poof: canon cloud of smoke when a Meeseeks appears */
-  .poof { position: absolute; top: -8px; left: 50%; width: 0; height: 0; pointer-events: none; }
-  .poof .puff {
-    position: absolute; border-radius: 50%; opacity: 0;
-    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(203,213,225,0.85) 60%, rgba(148,163,175,0) 100%);
-    animation: puff 0.75s ease-out forwards;
+  /* canon summon: a cube of blue light rises above the box and the seams glow */
+  .flash {
+    position: absolute; bottom: 100%; left: 50%; margin-bottom: 14px;
+    width: 108px; height: 108px; transform: translateX(-50%);
+    border-radius: 14px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(191, 236, 255, 0.95), rgba(56, 189, 248, 0.55));
+    border: 3px solid rgba(147, 215, 255, 0.95);
+    box-shadow: 0 24px 55px 18px rgba(56, 189, 248, 0.55), inset 0 0 30px rgba(255, 255, 255, 0.9);
+    animation: flashcube 0.9s ease-out forwards;
   }
-  .poof .puff0 { width: 70px; height: 70px; left: -35px; top: -35px; }
-  .poof .puff1 { width: 54px; height: 54px; left: -70px; top: -14px; animation-delay: 0.06s; }
-  .poof .puff2 { width: 54px; height: 54px; left: 16px; top: -14px; animation-delay: 0.06s; }
-  .poof .puff3 { width: 40px; height: 40px; left: -92px; top: 6px; animation-delay: 0.12s; }
-  .poof .puff4 { width: 40px; height: 40px; left: 52px; top: 6px; animation-delay: 0.12s; }
-  @keyframes puff {
-    0% { transform: scale(0.25); opacity: 0; }
-    15% { opacity: 0.95; }
-    100% { transform: scale(2.4); opacity: 0; }
+  @keyframes flashcube {
+    0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+    25% { transform: translateX(-50%) scale(0.95); opacity: 1; }
+    100% { transform: translateX(-50%) scale(1.7); opacity: 0; }
   }
 
   /* hunt: group up before charging */
@@ -167,6 +175,7 @@
   </header>
 
   <div id="box">
+    <div class="panel"></div>
     <div class="sheen"></div>
     <div style="width:100%">
       <label for="task" id="taskLabel">State your request</label>
@@ -487,17 +496,17 @@ function press() {
   render();
 }
 
-// canon spawn poof: a cloud of smoke when a Meeseeks appears from the box
+// canon summon: the box glows blue at the seams and a cube of light
+// rises above it; the Meeseeks materializes out of that light.
 function poofAtBox() {
-  var p = document.createElement("div");
-  p.className = "poof";
-  for (var i = 0; i < 5; i++) {
-    var s = document.createElement("div");
-    s.className = "puff puff" + i;
-    p.appendChild(s);
-  }
-  boxEl.appendChild(p);
-  setTimeout(function () { if (p.parentNode && p.parentNode.removeChild) p.parentNode.removeChild(p); }, 900);
+  var f = document.createElement("div");
+  f.className = "flash";
+  boxEl.appendChild(f);
+  boxEl.style.boxShadow = "0 0 70px 18px rgba(56, 189, 248, 0.85), inset 0 0 30px rgba(147, 215, 255, 0.5)";
+  setTimeout(function () {
+    if (f.parentNode && f.parentNode.removeChild) f.parentNode.removeChild(f);
+    boxEl.style.boxShadow = "";
+  }, 900);
 }
 
 function setVerdict(v) {

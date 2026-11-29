@@ -545,19 +545,18 @@ function App() {
         @keyframes limbA { 0%,100% { transform: rotate(-32deg); } 50% { transform: rotate(38deg); } }
         @keyframes limbB { 0%,100% { transform: rotate(38deg); } 50% { transform: rotate(-32deg); } }
         @keyframes bob { 0%,100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-6px) rotate(-6deg); } }
-        @keyframes puff {
-          0% { transform: scale(0.25); opacity: 0.9; }
-          100% { transform: scale(2.4); opacity: 0; }
+        @keyframes flashcube {
+          0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+          25% { transform: translateX(-50%) scale(0.95); opacity: 1; }
+          100% { transform: translateX(-50%) scale(1.7); opacity: 0; }
         }
-        .poof { position: absolute; left: 50%; top: 40%; width: 0; height: 0; z-index: 30; pointer-events: none; }
-        .poof .puff { position: absolute; width: 34px; height: 34px; border-radius: 9999px;
-          background: radial-gradient(circle, #fff 0%, #e8eef5 55%, rgba(190,205,225,0.35) 100%);
-          transform: scale(0.25); animation: puff 0.85s ease-out forwards; }
-        .poof .puff0 { margin: -17px 0 0 -17px; }
-        .poof .puff1 { margin: -34px 0 0 6px; animation-delay: 0.06s; }
-        .poof .puff2 { margin: 4px 0 0 -40px; animation-delay: 0.12s; }
-        .poof .puff3 { margin: -28px 0 0 -34px; animation-delay: 0.18s; }
-        .poof .puff4 { margin: 2px 0 0 4px; animation-delay: 0.24s; }
+        /* canon summon: a cube of blue light rises above the box, seams glow */
+        .flash { position: absolute; bottom: 100%; left: 50%; margin-bottom: 14px;
+          width: 108px; height: 108px; border-radius: 14px; z-index: 40; pointer-events: none;
+          background: linear-gradient(180deg, rgba(191,236,255,0.95), rgba(56,189,248,0.55));
+          border: 3px solid rgba(147,215,255,0.95);
+          box-shadow: 0 24px 55px 18px rgba(56,189,248,0.55), inset 0 0 30px rgba(255,255,255,0.9);
+          animation: flashcube 0.9s ease-out forwards; }
         @keyframes getthem { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
         .meeks-arm, .meeks-leg { transform-box: view-box; }
         .meeks-arm-a, .meeks-leg-a { animation: limbA 0.35s ease-in-out infinite; }
@@ -574,19 +573,22 @@ function App() {
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className={`relative rounded-3xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(56,189,248,0.35)] px-8 py-7 flex flex-col items-center gap-4 w-full max-w-lg ${
-          hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-400 to-sky-700 border-sky-300/40"
+        className={`relative mt-6 rounded-xl bg-gradient-to-b border-4 shadow-[0_0_60px_rgba(52,211,153,0.3)] px-8 py-7 flex flex-col items-center gap-4 w-full max-w-lg ${
+          hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-emerald-700 to-emerald-900 border-emerald-300/30"
         }`}
       >
+        {/* canon light-green hexagonal panel on the front face */}
+        <div
+          className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-[78%] h-[72%] bg-gradient-to-b from-emerald-300 to-emerald-400 pointer-events-none"
+          style={{ clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)", boxShadow: "inset 0 0 0 4px rgba(14,58,49,0.35)" }}
+        />
         <div className="absolute inset-x-6 top-2 h-3 rounded-full bg-white/20 blur-sm" />
         {poofKey > 0 && (
-          <div key={poofKey} className="poof">
-            <div className="puff puff0" /><div className="puff puff1" /><div className="puff puff2" /><div className="puff puff3" /><div className="puff puff4" />
-          </div>
+          <div key={poofKey} className="flash" />
         )}
-        <div className="flex items-center gap-4 w-full">
+        <div className="relative z-10 flex items-center gap-4 w-full">
           <div className="flex-1">
-            <label htmlFor="task" className={`block text-xs font-bold uppercase tracking-widest mb-1 ${hunt ? "text-red-950/80" : "text-sky-950/80"}`}>
+            <label htmlFor="task" className={`block text-xs font-bold uppercase tracking-widest mb-1 ${hunt ? "text-red-950/80" : "text-emerald-950/85"}`}>
               {asker ? "Answer the Meeseeks" : "State your request"}
             </label>
             <input
@@ -604,7 +606,7 @@ function App() {
               className={`w-full rounded-xl px-4 py-2.5 border focus:outline-none focus:ring-2 ${
                 asker || hunt
                   ? "bg-red-950/80 text-red-100 placeholder:text-red-400/60 border-red-300/30 focus:ring-red-200"
-                  : "bg-sky-950/80 text-sky-100 placeholder:text-sky-400/60 border border-sky-300/30 focus:ring-sky-200"
+                  : "bg-emerald-950/85 text-emerald-100 placeholder:text-emerald-400/60 border border-emerald-300/30 focus:ring-emerald-200"
               }`}
             />
           </div>
@@ -613,16 +615,17 @@ function App() {
           whileTap={{ scale: 0.94 }}
           whileHover={{ scale: 1.03 }}
           onClick={press}
-          className={`rounded-full font-black uppercase tracking-widest text-lg px-10 py-3 border-b-4 shadow-lg ${
-            hunt
-              ? "bg-gradient-to-b from-red-200 to-red-400 text-red-950 border-red-800"
-              : "bg-gradient-to-b from-sky-200 to-sky-400 text-sky-950 border-sky-800"
+          style={{
+            background: hunt ? "radial-gradient(circle at 35% 30%, #fecaca 0%, #f87171 40%, #dc2626 80%)" : "radial-gradient(circle at 35% 30%, #b3e5fc 0%, #6ec6f7 40%, #1e88e5 80%)",
+          }}
+          className={`absolute -top-11 left-1/2 -ml-12 z-20 w-24 h-24 rounded-full font-black uppercase tracking-widest text-sm border-4 border-b-[8px] shadow-lg ${
+            hunt ? "text-red-950 border-red-800" : "text-[#0b3a5e] border-[#0d5a9c]"
           }`}
         >
           Press me
         </motion.button>
         {verdict && (
-          <div className={`text-sm font-semibold text-center ${hunt ? "text-red-950/90" : verdict.viable ? "text-sky-950/90" : "text-red-900 bg-red-200/80 rounded-lg px-3 py-1"}`}>
+          <div className={`relative z-10 text-sm font-semibold text-center ${hunt ? "text-red-950/90" : verdict.viable ? "text-emerald-950/90" : "text-red-900 bg-red-200/80 rounded-lg px-3 py-1"}`}>
             {verdict.reason}
           </div>
         )}
