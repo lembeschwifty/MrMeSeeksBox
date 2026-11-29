@@ -686,7 +686,11 @@ function App() {
           hunt && huntPhase === "charge" ? "from-red-500 to-red-800 border-red-300/40 shadow-[0_0_60px_rgba(239,68,68,0.5)]" : "from-sky-700 to-sky-900 border-sky-300/40"
         }`}
       >
-        {/* canon light-green hexagonal panel on the front face */}
+        {/* inner green square nested inside the light-blue hexagon */}
+        <div
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[52%] h-[42%] bg-gradient-to-b from-emerald-300 to-emerald-400 pointer-events-none rounded-[10px] border-4 border-[rgba(14,58,49,0.35)]"
+        />
+        {/* light-blue hexagonal panel on the front face */}
         <div
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-b from-sky-200 to-sky-400 pointer-events-none"
           style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)", boxShadow: "inset 0 0 0 4px rgba(9,52,79,0.35)" }}
