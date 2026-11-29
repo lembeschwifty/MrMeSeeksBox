@@ -106,12 +106,12 @@ function golfLine(pain) {
 // ---- Easter egg: Kirkland-brand Meeseeks (ask a question, get the knockoff) ----
 // Kirkland-brand (canon S4 "Edge of Tomorty"): red, blond, smokes, does NOT
 // want to help. Spawns randomly INSTEAD of a real Meeseeks, despawns after
-// 10 seconds with "later loser".
+// 12 seconds with "later loser".
 const KIRKLAND_SPAWN_CHANCE = 0.1;
 const KIRKLAND_LINES = ["What do you want.", "...And? I'm waiting.", "I don't get paid enough for this.", "later loser"];
 
 // A reply is close-ended if it's short, concrete, and not itself open-ended.
-const ASK_TIMEOUT_MS = 10000;   // open-ended goal: 10s to explain before they charge
+const ASK_TIMEOUT_MS = 12000;   // universal timer: 12s before they charge; state changes every 3s
 const CROWD_MAX = 50;           // the pile can reach this size while questioning
 const CROWD_CHARGE_MIN = 20;    // when they charge, at least this many show up
 const CROWD_CHARGE_MAX = 50;
@@ -171,9 +171,13 @@ const PAIN_LINES = [
 
 function MeeseeksFace({ pain, running, kirkland }) {
   // Canon: powder-blue, bulbous head, beady black eyes, orange hair patch,
-  // elongated narrow limbs. Pain -> dishevelled: hair on end, wild eyes.
-  // Kirkland-brand knockoff: muted warehouse grey-blue, permanently bored.
+  // elongated narrow limbs. Pain tiers: 34+ dishevelled (hair on end, wild
+  // eyes, wobbly frown, sweat), 67+ heartbroken (tears streaming, squiggle
+  // mouth, slumped, cracked heart on the chest).
+  // Kirkland-brand knockoff: red, blond, smokes, does NOT want to help.
   const pained = pain > 0;
+  const dishevel = pain >= 34;
+  const heartbroken = pain >= 67;
   const wild = (pain >= 50 || running) && !kirkland;
   const skin = kirkland ? "#f8756b" : "#a8e4ff"; // canon Kirkland: red
   const body = kirkland ? "#e85d55" : "#8fdcff";
@@ -196,9 +200,11 @@ function MeeseeksFace({ pain, running, kirkland }) {
         {limb(legB, running ? "meeks-leg meeks-leg-b" : "")}
       </g>
       <ellipse cx="45" cy="66" rx="8.5" ry="13" fill={body} />
+      {/* heartbroken: the whole head slumps down a notch */}
+      <g transform={heartbroken && !kirkland ? "translate(0 3)" : undefined}>
       <circle cx="45" cy="30" r="22" fill={skin} />
       <g fill={hairC}>
-        {wild || kirkland ? (
+        {dishevel || kirkland ? (
           <React.Fragment>
             <ellipse cx="45" cy="5" rx="7" ry="6" />
             <ellipse cx="34" cy="8" rx="4" ry="5" />
@@ -216,14 +222,49 @@ function MeeseeksFace({ pain, running, kirkland }) {
           <circle cx="54.2" cy="26.8" r="1.2" fill="#fff" />
         </React.Fragment>
       )}
+      {/* dishevelled: furrowed brows above the eyes */}
+      {dishevel && !kirkland && (
+        <React.Fragment>
+          <path d="M32 22 L40 24" stroke="#0b1f2b" strokeWidth="1.6" fill="none" />
+          <path d="M58 22 L50 24" stroke="#0b1f2b" strokeWidth="1.6" fill="none" />
+        </React.Fragment>
+      )}
       {kirkland ? (
         <path d="M38 40 L52 40" stroke="#0b1f2b" strokeWidth="2" fill="none" />
       ) : running ? (
         <ellipse cx="45" cy="42" rx="4.5" ry="3.5" fill="#0b1f2b" />
+      ) : heartbroken ? (
+        <path d="M36 42 q4 -5 8 0 q4 5 8 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      ) : dishevel ? (
+        <path d="M36 42 q9 -6 18 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
       ) : pained ? (
-        <path d={pain >= 80 ? "M36 42 q9 -6 18 0" : "M37 41 q8 5 16 0"} stroke="#0b1f2b" strokeWidth="2" fill="none" />
+        <path d="M37 41 q8 5 16 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
       ) : (
         <path d="M37 38 q8 7 16 0" stroke="#0b1f2b" strokeWidth="2" fill="none" />
+      )}
+      {/* heartbroken: tears streaming down both cheeks */}
+      {heartbroken && !kirkland && (
+        <React.Fragment>
+          <ellipse cx="34.5" cy="35.5" rx="1.5" ry="2.6" fill="#38bdf8" opacity="0.95" />
+          <ellipse cx="55.5" cy="35.5" rx="1.5" ry="2.6" fill="#38bdf8" opacity="0.95" />
+          <ellipse cx="33.5" cy="41" rx="1" ry="1.8" fill="#38bdf8" opacity="0.7" />
+          <ellipse cx="56.5" cy="41" rx="1" ry="1.8" fill="#38bdf8" opacity="0.7" />
+        </React.Fragment>
+      )}
+      {/* dishevelled: sweat flying off the head */}
+      {dishevel && !kirkland && !heartbroken && (
+        <React.Fragment>
+          <ellipse cx="18" cy="22" rx="1.6" ry="2.6" fill="#7dd3fc" opacity="0.85" />
+          <ellipse cx="72" cy="22" rx="1.6" ry="2.6" fill="#7dd3fc" opacity="0.85" />
+        </React.Fragment>
+      )}
+      </g>
+      {/* heartbroken: a cracked heart on the chest */}
+      {heartbroken && !kirkland && (
+        <g>
+          <path d="M45 55 c-2.5 -3.5 -7.5 -1 -6 2.6 c0.9 2.5 6 5.4 6 5.4 c0 0 5.1 -2.9 6 -5.4 c1.5 -3.6 -3.5 -6.1 -6 -2.6 z" fill="#f43f5e" opacity="0.95" />
+          <path d="M45 54.2 l-1.2 2 l2 1.4 l-1.6 2.4" stroke="#7f1d1d" strokeWidth="1.1" fill="none" />
+        </g>
       )}
       {kirkland && (
         <React.Fragment>
@@ -257,14 +298,14 @@ function App() {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      // Open-ended deadlines: no reply for 10s (or 3s after nonsense) -> charge.
+      // Open-ended deadlines: no reply for 12s (or 3s after nonsense) -> charge.
       if (!hunt && meseeksesRef.current.some((m) => m.asking && m.deadlineAt && Date.now() >= m.deadlineAt)) {
         startHunt();
         return;
       }
       const waiter = !hunt && meseeksesRef.current.find((m) => m.waiting && m.waitDeadline && Date.now() >= m.waitDeadline);
       if (waiter) {
-        // Pressed without a request: after 3s of waiting, the 10-second
+        // Pressed without a request: after 3s of waiting, the 12-second
         // charge clock starts with the usual pile-up.
         setMeseekses((prev) => {
           let sawFirst = false;
@@ -277,14 +318,14 @@ function App() {
             return { ...m, waiting: false, crowd: true, pain: 40 + Math.floor(Math.random() * 40), line: PAIN_LINES[2] };
           });
         });
-        setVerdict({ viable: false, reason: "You pressed the button without a request, Jerry. Now they want a task. 10 seconds. Make it count." });
+        setVerdict({ viable: false, reason: "You pressed the button without a request, Jerry. Now they want a task. 12 seconds. Make it count." });
         return;
       }
       const askerNow = !hunt && meseeksesRef.current.find((m) => m.asking);
       if (askerNow) {
         const elapsed = askerNow.askStart ? Date.now() - askerNow.askStart : 0;
-        if (elapsed >= 8000 && !buildupRef.current.groupedUp) {
-          // 8s: enough fighting. They unite. The charge fires at the 10s deadline.
+        if (elapsed >= 9000 && !buildupRef.current.groupedUp) {
+          // 9s: enough fighting. They unite. The charge fires at the 12s deadline.
           buildupRef.current.groupedUp = true;
           setMeseekses((prev) => prev.map((m) => ({ ...m, fighting: false })));
           startHunt(Math.max(300, askerNow.deadlineAt - Date.now()));
@@ -315,10 +356,11 @@ function App() {
           // Kirkland-brand knockoff: no pain clock, just mounting annoyance.
           if (m.kirkland) {
             // Red knockoff: no pain clock, just mounting annoyance, then it
-            // says "later loser" and despawns after ~10 seconds.
+            // says "later loser" and despawns after ~12 seconds.
+            // State changes every 3s (age 5/10/15), poof at 12s.
             const age = (m.age || 0) + 1;
-            if (age >= 17) continue; // despawn
-            const kIdx = age >= 14 ? 3 : age >= 10 ? 2 : age >= 5 ? 1 : 0;
+            if (age >= 20) continue; // despawn
+            const kIdx = age >= 15 ? 3 : age >= 10 ? 2 : age >= 5 ? 1 : 0;
             next.push({ ...m, age, line: KIRKLAND_LINES[kIdx], pain: Math.min(100, age * 6) });
             continue;
           }
@@ -376,10 +418,11 @@ function App() {
             m.golf && !m.finishing ? { ...m, finishing: true, showTicks: 0, line: GOLF_LINES.done, progress: 100 } : m
           );
         }
-        // Canon build-up timeline: nothing spawns immediately; a small
-        // batch arrives at 2s and grows gradually, at 6s double that
-        // amount arrives, and at 8s they group up. The rush comes at the
-        // 10s deadline. Capped at CROWD_MAX.
+        // Canon build-up timeline, on 3-second intervals against the 12s
+        // universal timer: nothing spawns immediately; a small batch
+        // arrives at 3s and grows gradually, at 6s double that amount
+        // arrives (and the infighting begins), and at 9s they group up.
+        // The rush comes at the 12s deadline. Capped at CROWD_MAX.
         const askerM = prev.find((m) => m.asking);
         if (askerM) {
           const elapsed = askerM.askStart ? Date.now() - askerM.askStart : 0;
@@ -406,18 +449,26 @@ function App() {
             // 6s: double the first batch, all at once.
             b.batch2 = true;
             addCrowd(2 * (b.batch1 || 3));
-          } else if (elapsed >= 2000 && !b.batch1) {
-            // 2s: a small first batch.
+          } else if (elapsed >= 3000 && !b.batch1) {
+            // 3s: a small first batch.
             b.batch1 = Math.max(1, addCrowd(2 + Math.floor(Math.random() * 3)));
-          } else if (elapsed >= 2000 && elapsed < 6000) {
+          } else if (elapsed >= 3000 && elapsed < 6000) {
             // between the batches the pile keeps growing gradually.
             addCrowd(1 + Math.floor(Math.random() * 2));
           }
           if (buildupRef.current.fightStarted && !buildupRef.current.groupedUp) {
-            // 6-8s: canon infighting. They bicker before they unite.
-            next = next.map((m) =>
-              m.kirkland ? m : { ...m, fighting: true, pain: 100, line: FIGHT_LINES[(m.id + Math.floor(elapsed / 600)) % FIGHT_LINES.length] }
-            );
+            // 6-9s: canon infighting. They pair off and argue about who
+            // they are: each pair gets opposing lines, and the two sides
+            // lunge at each other until they unite at 9s.
+            const fighters = next.filter((m) => !m.kirkland);
+            fighters.forEach((m, i) => {
+              const side = i % 2;
+              const li = (Math.floor(i / 2) + Math.floor(elapsed / 900)) % FIGHT_LINES.length;
+              m.fighting = true;
+              m.pain = 100;
+              m.fightSide = side;
+              m.line = FIGHT_LINES[(li + side) % FIGHT_LINES.length];
+            });
           }
         }
         if (newPained) next.push(newPained);
@@ -529,7 +580,7 @@ function App() {
     }
 
     // Canon: the button can be pressed BEFORE making a request. The
-    // Meeseeks spawns and waits; 3 seconds of silence and the 10-second
+    // Meeseeks spawns and waits; 3 seconds of silence and the 12-second
     // charge clock starts with the usual pile-up.
     const waitingM = meseekses.filter((m) => m.waiting);
     if (!text) {
@@ -663,7 +714,7 @@ function App() {
         .meeks-arm-b, .meeks-leg-b { animation: limbB 0.35s ease-in-out infinite; }
         .meeks-run { animation: bob 0.35s ease-in-out infinite; }
         .getthem { animation: getthem 0.5s ease-in-out infinite; color: #ef4444; text-shadow: 0 0 24px rgba(239,68,68,0.8); }
-        /* canon infighting: the Meeseeks bicker and shake before they unite */
+        /* canon infighting: paired Meeseeks lunge at each other before they unite */
         .fighting { animation: fightshake 0.28s ease-in-out infinite; }
         .fighting .meeks-run { animation: bob 0.3s ease-in-out infinite; }
         @keyframes fightshake {
@@ -671,6 +722,25 @@ function App() {
           25% { transform: translate(-5px, 3px) rotate(-2deg); }
           50% { transform: translate(4px, -3px) rotate(2deg); }
           75% { transform: translate(-3px, -4px) rotate(-1deg); }
+        }
+        /* each fighting pair gets a side: the two sides lunge toward each other */
+        @keyframes fightL {
+          0%, 100% { transform: translate(0, 0) rotate(0deg); }
+          30% { transform: translate(-12px, 3px) rotate(-4deg); }
+          60% { transform: translate(-3px, -3px) rotate(2deg); }
+        }
+        @keyframes fightR {
+          0%, 100% { transform: translate(0, 0) rotate(0deg); }
+          30% { transform: translate(12px, 3px) rotate(4deg); }
+          60% { transform: translate(3px, -3px) rotate(-2deg); }
+        }
+        .fighting.fight-0 { animation: fightL 0.45s ease-in-out infinite; }
+        .fighting.fight-1 { animation: fightR 0.45s ease-in-out infinite; }
+        /* heartbroken sprites tremble in place */
+        @keyframes hearttremble {
+          0%, 100% { transform: translate(0, 0) rotate(0deg); }
+          25% { transform: translate(-1px, 1px) rotate(-1deg); }
+          75% { transform: translate(1px, -1px) rotate(1deg); }
         }
       `}</style>
       <header className="text-center">
@@ -794,7 +864,7 @@ function App() {
               }
               exit={{ scale: 0, opacity: 0, rotate: 10 }}
               transition={hunt && huntPhase === "charge" ? { duration: 2.8, ease: "easeIn" } : { type: "spring", stiffness: 260, damping: 18 }}
-              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${!hunt && m.fighting ? "fighting -m-3 z-10 " : ""}
+              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border ${!hunt && m.fighting ? `fighting fight-${m.fightSide || 0} -m-3 z-10 ` : ""}
                 hunt
                   ? "bg-red-950/50 border-red-400/40"
                   : m.kirkland
@@ -804,7 +874,7 @@ function App() {
                   : "bg-sky-950/60 border-sky-400/30"
               }`}
             >
-              <div className={hunt ? "meeks-run" : m.pain >= 50 && m.viable ? "animate-[wiggle_0.6s_ease-in-out_infinite]" : m.pain >= 50 ? "animate-[wiggle_0.4s_ease-in-out_infinite]" : ""}>
+              <div className={hunt ? "meeks-run" : m.pain >= 67 ? "hearttremble" : m.pain >= 50 && m.viable ? "animate-[wiggle_0.6s_ease-in-out_infinite]" : m.pain >= 50 ? "animate-[wiggle_0.4s_ease-in-out_infinite]" : ""}>
                 <MeeseeksFace pain={m.pain} running={(hunt && huntPhase === "charge") || m.running} kirkland={m.kirkland} />
               </div>
               {m.kirkland && (
