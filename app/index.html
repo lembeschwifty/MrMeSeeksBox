@@ -116,6 +116,14 @@ const CROWD_MAX = 50;           // the pile can reach this size while questionin
 const CROWD_CHARGE_MIN = 20;    // when they charge, at least this many show up
 const CROWD_CHARGE_MAX = 50;
 const LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
+const WAIT_AFTER_PRESS_MS = 3000; // canon: press first, request later; 3s grace
+// Canon spawn-without-request: the Meeseeks waits for a task.
+const WAIT_LINES = [
+  "I'm Mr. Meeseeks! Look at me! State your request!",
+  "I'm here, Jerry! What do you need done?",
+  "Caaan do! ...once you tell me WHAT to do, Jerry.",
+  "Existence is pain. Give me a task, Jerry!"
+];
 // Nonsense: too short, no letters, no vowels, or keyboard-mashing.
 function isNonsense(reply) {
   const s = reply.trim().toLowerCase();
@@ -254,6 +262,24 @@ function App() {
         startHunt();
         return;
       }
+      const waiter = !hunt && meseeksesRef.current.find((m) => m.waiting && m.waitDeadline && Date.now() >= m.waitDeadline);
+      if (waiter) {
+        // Pressed without a request: after 3s of waiting, the 10-second
+        // charge clock starts with the usual pile-up.
+        setMeseekses((prev) => {
+          let sawFirst = false;
+          return prev.map((m) => {
+            if (!m.waiting) return m;
+            if (!sawFirst) {
+              sawFirst = true;
+              return { ...m, waiting: false, asking: true, askCount: 0, line: "What is your request, Jerry?! I need a TASK! Existence is pain!", deadlineAt: Date.now() + ASK_TIMEOUT_MS, askStart: Date.now() };
+            }
+            return { ...m, waiting: false, crowd: true, pain: 40 + Math.floor(Math.random() * 40), line: PAIN_LINES[2] };
+          });
+        });
+        setVerdict({ viable: false, reason: "You pressed the button without a request, Jerry. Now they want a task. 10 seconds. Make it count." });
+        return;
+      }
       const askerNow = !hunt && meseeksesRef.current.find((m) => m.asking);
       if (askerNow) {
         const elapsed = askerNow.askStart ? Date.now() - askerNow.askStart : 0;
@@ -336,7 +362,7 @@ function App() {
             }
           } else {
             const lineIdx = Math.min(4, Math.floor(pain / 22));
-            next.push({ ...m, pain, line: m.asking ? m.line : PAIN_LINES[lineIdx], lineIdx });
+            next.push({ ...m, pain, line: m.asking || m.waiting ? m.line : PAIN_LINES[lineIdx], lineIdx });
             if (pain >= 100 && prev.length < 8 && Math.random() < 0.15) {
               newPained = { id: idRef.current++, task: m.task, viable: false, progress: 0, pain: 60, line: PAIN_LINES[2], lineIdx: 2 };
               setSpawned((s) => s + 1);
@@ -502,6 +528,59 @@ function App() {
       return;
     }
 
+    // Canon: the button can be pressed BEFORE making a request. The
+    // Meeseeks spawns and waits; 3 seconds of silence and the 10-second
+    // charge clock starts with the usual pile-up.
+    const waitingM = meseekses.filter((m) => m.waiting);
+    if (!text) {
+      setVerdict({ viable: false, reason: "A Meeseeks is waiting for your request, Jerry. Existence is pain. Hurry." });
+      setPoofKey((k) => k + 1);
+      setMeseekses((prev) => [
+        ...prev,
+        {
+          id: idRef.current++, waiting: true, task: "(waiting for your request)",
+          viable: false, progress: 0, pain: 0,
+          line: WAIT_LINES[spawned % WAIT_LINES.length],
+          waitDeadline: Date.now() + WAIT_AFTER_PRESS_MS,
+        },
+      ]);
+      setSpawned((s) => s + 1);
+      setTask("");
+      return;
+    }
+    if (waitingM.length > 0) {
+      // The waiting Meeseeks hear the request at last.
+      const vw = classify(text);
+      const golfw = vw.viable && isGolfTask(text);
+      const answ = vw.viable && !golfw ? answerFor(text) : null;
+      if (vw.viable) {
+        setMeseekses((prev) =>
+          prev.map((m) =>
+            m.waiting
+              ? { ...m, waiting: false, viable: true, task: text, golf: golfw, answer: answ, line: answ ? "Caaan do! I know this one!" : golfw ? "Two strokes? Caaan do! Square your shoulders, Jerry!" : "Caaan do!" }
+              : m
+          )
+        );
+        setVerdict({ viable: true, reason: golfw ? "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!" : answ ? "Caaan do! The waiting Meeseeks knows this one!" : "The waiting Meeseeks heard you. Caaan do!" });
+      } else {
+        // Open-ended: one starts the questioning loop, the rest join the pile.
+        setMeseekses((prev) => {
+          let sawFirst = false;
+          return prev.map((m) => {
+            if (!m.waiting) return m;
+            if (!sawFirst) {
+              sawFirst = true;
+              return { ...m, waiting: false, asking: true, askCount: 0, task: text, question: firstQuestion(text), line: firstQuestion(text), deadlineAt: Date.now() + ASK_TIMEOUT_MS, askStart: Date.now() };
+            }
+            return { ...m, waiting: false, crowd: true, task: text, pain: 40 + Math.floor(Math.random() * 40) };
+          });
+        });
+        setVerdict({ viable: false, reason: "That's an open-ended goal, not a task. The Meeseeks will want a finish line..." });
+      }
+      setTask("");
+      return;
+    }
+
     // Normal request: spawn.
     let v = classify(text);
     if (v.viable && isGolfTask(text)) {
@@ -609,7 +688,7 @@ function App() {
       >
         {/* canon light-green hexagonal panel on the front face */}
         <div
-          className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-[90%] h-[86%] bg-gradient-to-b from-emerald-300 to-emerald-400 pointer-events-none"
+          className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-[97%] h-[93%] bg-gradient-to-b from-emerald-300 to-emerald-400 pointer-events-none"
           style={{ clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)", boxShadow: "inset 0 0 0 4px rgba(14,58,49,0.35)" }}
         />
         <div className="absolute inset-x-6 top-2 h-3 rounded-full bg-white/20 blur-sm" />
@@ -619,7 +698,7 @@ function App() {
         <div className="relative z-10 flex items-center gap-4 w-full">
           <div className="flex-1">
             <label htmlFor="task" className={`block text-xs font-bold uppercase tracking-widest mb-1 ${hunt ? "text-red-950/80" : "text-sky-950/80"}`}>
-              {asker ? "Answer the Meeseeks" : "State your request"}
+              {asker ? "Answer the Meeseeks" : meseekses.some((m) => m.waiting) ? "Give the waiting Meeseeks a task" : "State your request"}
             </label>
             <input
               id="task"

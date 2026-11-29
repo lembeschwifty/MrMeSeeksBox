@@ -30,7 +30,7 @@
   /* light-green hexagonal panel on the front face */
   #box .panel {
     position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
-    width: 90%; height: 86%; z-index: -1; pointer-events: none;
+    width: 97%; height: 93%; z-index: -1; pointer-events: none;
     clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
     background: linear-gradient(180deg, #7dd8b3, #5cbf96);
     box-shadow: inset 0 0 0 4px rgba(14, 58, 49, 0.35);
@@ -312,6 +312,14 @@ var CROWD_MAX = 50;           // the pile can reach this size while questioning
 var CROWD_CHARGE_MIN = 20;    // when they charge, at least this many show up
 var CROWD_CHARGE_MAX = 50;
 var LAST_CHANCE_MS = 3000;    // nonsense: 3 seconds, LAST CHANCE JERRY!
+var WAIT_AFTER_PRESS_MS = 3000; // canon: press first, request later; 3s grace
+// Canon spawn-without-request: the Meeseeks waits for a task.
+var WAIT_LINES = [
+  "I'm Mr. Meeseeks! Look at me! State your request!",
+  "I'm here, Jerry! What do you need done?",
+  "Caaan do! ...once you tell me WHAT to do, Jerry.",
+  "Existence is pain. Give me a task, Jerry!"
+];
 // Nonsense: too short, no letters, no vowels, or keyboard-mashing.
 function isNonsense(reply) {
   var s = reply.trim().toLowerCase();
@@ -474,6 +482,63 @@ function press() {
     return;
   }
 
+  // Canon: the button can be pressed BEFORE making a request. The
+  // Meeseeks spawns and waits; 3 seconds of silence and the 10-second
+  // charge clock starts with the usual pile-up.
+  var waitingList = [];
+  for (var w = 0; w < meseekses.length; w++) if (meseekses[w].waiting) waitingList.push(meseekses[w]);
+  if (!text) {
+    setVerdict({ viable: false, reason: "A Meeseeks is waiting for your request, Jerry. Existence is pain. Hurry." });
+    poofAtBox();
+    meseekses.push({
+      id: nextId++, waiting: true, task: "(waiting for your request)",
+      viable: false, progress: 0, pain: 0,
+      line: WAIT_LINES[spawned % WAIT_LINES.length],
+      waitDeadline: Date.now() + WAIT_AFTER_PRESS_MS
+    });
+    spawned++;
+    inputEl.value = "";
+    render();
+    return;
+  }
+  if (waitingList.length > 0) {
+    // The waiting Meeseeks hear the request at last.
+    var vw = classify(text);
+    var golfw = vw.viable && isGolfTask(text);
+    var answ = vw.viable && !golfw ? answerFor(text) : null;
+    if (vw.viable) {
+      for (var w2 = 0; w2 < waitingList.length; w2++) {
+        waitingList[w2].waiting = false;
+        waitingList[w2].viable = true;
+        waitingList[w2].task = text;
+        waitingList[w2].golf = golfw;
+        waitingList[w2].answer = answ;
+        waitingList[w2].line = answ ? "Caaan do! I know this one!" : golfw ? "Two strokes? Caaan do! Square your shoulders, Jerry!" : "Caaan do!";
+      }
+      setVerdict({ viable: true, reason: golfw ? "Two strokes? Caaan do! All you gotta do is square your shoulders, Jerry!" : answ ? "Caaan do! The waiting Meeseeks knows this one!" : "The waiting Meeseeks heard you. Caaan do!" });
+    } else {
+      // Open-ended: one starts the questioning loop, the rest join the pile.
+      var ask = waitingList[0];
+      ask.waiting = false;
+      ask.asking = true;
+      ask.askCount = 0;
+      ask.task = text;
+      ask.line = firstQuestion(text);
+      ask.deadlineAt = Date.now() + ASK_TIMEOUT_MS;
+      ask.askStart = Date.now();
+      for (var w3 = 1; w3 < waitingList.length; w3++) {
+        waitingList[w3].waiting = false;
+        waitingList[w3].crowd = true;
+        waitingList[w3].task = text;
+        waitingList[w3].pain = 40 + Math.floor(Math.random() * 40);
+      }
+      setVerdict({ viable: false, reason: "That's an open-ended goal, not a task. The Meeseeks will want a finish line..." });
+    }
+    inputEl.value = "";
+    render();
+    return;
+  }
+
   // Normal request: spawn.
   var v = classify(text);
   var golf = v.viable && isGolfTask(text);
@@ -596,6 +661,31 @@ setInterval(function () {
       return;
     }
   }
+  // Pressed without a request: after 3s of waiting, the 10-second
+  // charge clock starts with the usual pile-up (angry, argue, group, rush).
+  var waitHit = -1;
+  for (var wd = 0; wd < meseekses.length; wd++) {
+    if (meseekses[wd].waiting && meseekses[wd].waitDeadline && Date.now() >= meseekses[wd].waitDeadline) { waitHit = wd; break; }
+  }
+  if (waitHit !== -1) {
+    meseekses[waitHit].waiting = false;
+    meseekses[waitHit].asking = true;
+    meseekses[waitHit].askCount = 0;
+    meseekses[waitHit].line = "What is your request, Jerry?! I need a TASK! Existence is pain!";
+    meseekses[waitHit].deadlineAt = Date.now() + ASK_TIMEOUT_MS;
+    meseekses[waitHit].askStart = Date.now();
+    for (var wq = 0; wq < meseekses.length; wq++) {
+      if (meseekses[wq].waiting) {
+        meseekses[wq].waiting = false;
+        meseekses[wq].crowd = true;
+        meseekses[wq].pain = 40 + Math.floor(Math.random() * 40);
+        meseekses[wq].line = PAIN_LINES[2];
+      }
+    }
+    setVerdict({ viable: false, reason: "You pressed the button without a request, Jerry. Now they want a task. 10 seconds. Make it count." });
+    render();
+    return;
+  }
   var spawnExtra = null;
   var golfDone = false;
   for (var i = 0; i < meseekses.length; i++) {
@@ -655,7 +745,7 @@ setInterval(function () {
         m.line = HAPPY_LINES[Math.min(2, Math.floor(p / 35))];
       }
     } else {
-      if (!m.asking) m.line = PAIN_LINES[Math.min(4, Math.floor(pain / 22))];
+      if (!m.asking && !m.waiting) m.line = PAIN_LINES[Math.min(4, Math.floor(pain / 22))];
       if (pain >= 100 && meseekses.length < 8 && Math.random() < 0.15 && !spawnExtra) {
         spawnExtra = { id: nextId++, task: m.task, viable: false, progress: 0, pain: 60, line: PAIN_LINES[2] };
         spawned++;
@@ -756,8 +846,10 @@ function render() {
   fieldEl.className = hunt && huntPhase === "group" ? "grouped" : meseekses.some(function (mm) { return mm.fighting; }) ? "infighting" : "";
   huntEl.style.display = hunt ? "block" : "none";
   var a = asker();
-  labelEl.textContent = hunt ? "No use, Jerry. No use." : a ? "Answer the Meeseeks" : "State your request";
-  inputEl.placeholder = hunt
+  var anyWaiting = false;
+  for (var wl = 0; wl < meseekses.length; wl++) if (meseekses[wl].waiting) { anyWaiting = true; break; }
+  labelEl.textContent = hunt ? "No use, Jerry. No use." : a ? "Answer the Meeseeks" : anyWaiting ? "Give the waiting Meeseeks a task" : "State your request";
+  inputEl.placeholder = anyWaiting && !hunt && !a ? "he is waiting, Jerry. give him a task..." : hunt
     ? "no use, Jerry. no use."
     : a ? "give the Meeseeks a finish line..."
     : "e.g. name the three Stooges, or: what is 2+2?";

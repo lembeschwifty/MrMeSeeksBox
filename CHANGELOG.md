@@ -7,6 +7,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to
 ## [Unreleased]
 
 ### Added
+- **Press before you ask (canon)**: the button can now be pressed with an
+  empty request field. Any number of Meeseeks spawn and wait for Jerry
+  to state a request ("I'm Mr. Meeseeks! Look at me! State your
+  request!"). Give them a task and they take it; give them nothing for
+  3 seconds and the 10-second charge clock starts with the usual
+  pile-up: reinforcements, infighting, uniting, and the full-screen
+  rush. The green hexagonal panel also now stretches past the request
+  input on the front face.
 - **Canon infighting before the charge**: between 6 and 8 seconds of an
   open-ended questioning window, the pile turns on itself: the Meeseeks
   crowd together into a scuffle cluster and bicker face to face ("I'm
